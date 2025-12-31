@@ -1,3 +1,11 @@
+/**
+ * INPUT: 构建产物（dist/public）静态文件
+ * OUTPUT: Express HTTP服务器，提供静态资源与SPA路由
+ * POS: 生产环境服务器入口，开发时由Vite代理替代
+ *
+ * 一旦我被更新，务必更新我的开头注释以及 server/MEMORY.md
+ */
+
 import express from "express";
 import { createServer } from "http";
 import path from "path";

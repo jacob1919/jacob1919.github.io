@@ -1,3 +1,11 @@
+/**
+ * INPUT: db.ts（数据库操作）, storage.ts（文件存储）
+ * OUTPUT: tRPC路由定义（auth/files/articles），导出AppRouter类型
+ * POS: API路由中心，所有前后端通信接口的集合
+ *
+ * 一旦我被更新，务必更新我的开头注释以及 server/MEMORY.md
+ */
+
 import { COOKIE_NAME } from "@shared/const";
 import { getSessionCookieOptions } from "./_core/cookies";
 import { systemRouter } from "./_core/systemRouter";

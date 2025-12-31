@@ -1,3 +1,11 @@
+/**
+ * INPUT: 无外部依赖，使用自身定义的页面组件
+ * OUTPUT: 渲染带路由的应用结构（导航+内容+页脚）
+ * POS: 应用根组件，路由与全局布局中心
+ *
+ * 一旦我被更新，务必更新我的开头注释以及 client/MEMORY.md
+ */
+
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import NotFound from "@/pages/NotFound";

@@ -1,3 +1,11 @@
+/**
+ * INPUT: App.tsx组件，tRPC路由定义
+ * OUTPUT: 将React应用挂载到DOM，配置tRPC客户端与错误处理
+ * POS: 应用启动入口，初始化所有全局配置
+ *
+ * 一旦我被更新，务必更新我的开头注释以及 client/MEMORY.md
+ */
+
 import { trpc } from "@/lib/trpc";
 import { UNAUTHED_ERR_MSG } from '@shared/const';
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";

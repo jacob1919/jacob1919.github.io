@@ -1,4 +1,12 @@
 /**
+ * INPUT: 无
+ * OUTPUT: HttpError类 + 便捷错误构造函数
+ * POS: 错误处理基础设施，统一HTTP错误响应
+ *
+ * 一旦我被更新，务必更新我的开头注释以及 shared/MEMORY.md
+ */
+
+/**
  * Base HTTP error class with status code.
  * Throw this from route handlers to send specific HTTP errors.
  */
