@@ -1,6 +1,23 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 
+/* Maple Mono Font */
+@font-face {
+  font-family: 'Maple Mono';
+  src: url('/fonts/MapleMono.ttf') format('truetype');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Maple Mono';
+  src: url('/fonts/MapleMono-Italic.ttf') format('truetype');
+  font-weight: 100 900;
+  font-style: italic;
+  font-display: swap;
+}
+
 @custom-variant dark (&:is(.dark *));
 
 /* 8-Bit Retro Green Screen Color Variables */
@@ -420,7 +437,7 @@
 }
 
 .retro-markdown code {
-  font-family: 'Fira Code', 'Consolas', 'Courier New', monospace;
+  font-family: 'Maple Mono', 'Fira Code', 'Consolas', 'Courier New', monospace;
   background: rgba(0, 255, 65, 0.1);
   padding: 0.2em 0.4em;
   border-radius: 3px;
@@ -472,7 +489,7 @@
 
 /* 内联代码样式 */
 .retro-markdown .inline-code {
-  font-family: 'Fira Code', 'Consolas', 'Courier New', monospace;
+  font-family: 'Maple Mono', 'Fira Code', 'Consolas', 'Courier New', monospace;
   background: rgba(0, 255, 65, 0.15);
   padding: 0.2em 0.4em;
   border-radius: 3px;
@@ -490,7 +507,7 @@
 }
 
 .retro-markdown .syntax-highlighter code {
-  font-family: 'Fira Code', 'Consolas', 'Courier New', monospace !important;
+  font-family: 'Maple Mono', 'Fira Code', 'Consolas', 'Courier New', monospace !important;
   line-height: 1.5 !important;
 }
 
@@ -548,7 +565,7 @@
 .retro-markdown pre code {
   display: block;
   white-space: pre;
-  font-family: 'Fira Code', 'Consolas', 'Courier New', monospace;
+  font-family: 'Maple Mono', 'Fira Code', 'Consolas', 'Courier New', monospace;
 }
 
 .retro-markdown .hljs {

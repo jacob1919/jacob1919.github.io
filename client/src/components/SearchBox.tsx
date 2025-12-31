@@ -82,9 +82,9 @@ export default function SearchBox() {
   };
 
   return (
-    <div className="relative w-full max-w-md">
+    <div className="relative flex items-center gap-0" style={{width: '500px'}}>
       {/* Search Input */}
-      <div className="relative flex items-center">
+      <div className="relative flex-1">
         <input
           ref={inputRef}
           type="text"
@@ -94,12 +94,13 @@ export default function SearchBox() {
           onFocus={() => query.trim().length >= 2 && setShowSuggestions(true)}
           placeholder="Search articles..."
           className="
-            w-full px-4 py-2 bg-green-900 text-retro-green border-2 border-retro-green
+            w-full px-4 py-2 bg-green-900 text-retro-green border-2 border-retro-green rounded-r-none
             placeholder-retro-green-light focus:outline-none focus:bg-green-800
-            font-mono text-sm pr-12
-          " style={{marginTop: '78px', width: '430px', height: '59px', marginLeft: '7px'}}
+            font-mono text-sm
+          "
+          style={{paddingRight: '40px'}}
         />
-        <div className="absolute right-3 flex items-center gap-1">
+        <div className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-1">
           {query && (
             <button
               onClick={handleClear}
@@ -109,16 +110,30 @@ export default function SearchBox() {
               <X size={16} />
             </button>
           )}
-          <Search className="text-retro-green-light" size={16} style={{marginRight: '52px', width: '25px', height: '25px', marginTop: '65px'}} />
+          <Search className="text-retro-green-light" size={16} />
         </div>
       </div>
+
+      {/* GO Button */}
+      <button
+        onClick={handleSearch}
+        className="
+          px-4 py-2 bg-retro-green text-retro-dark border-2 border-retro-green border-l-0 rounded-l-none
+          hover:bg-retro-cyan hover:border-retro-cyan
+          transition-all font-mono text-xs font-bold
+          hidden sm:block
+        "
+        style={{height: '42px'}}
+      >
+        GO
+      </button>
 
       {/* Suggestions Dropdown */}
       {showSuggestions && suggestions.length > 0 && (
         <div
           ref={suggestionsRef}
           className="
-            absolute top-full left-0 right-0 mt-1 bg-retro-dark border-2 border-retro-green
+            absolute top-full left-0 right-12 mt-1 bg-retro-dark border-2 border-retro-green
             z-50 shadow-lg
           "
         >
@@ -143,20 +158,6 @@ export default function SearchBox() {
           ))}
         </div>
       )}
-
-      {/* Search Button */}
-      <button
-        onClick={handleSearch}
-        className="
-          absolute right-0 top-1/2 -translate-y-1/2 -mr-12 px-3 py-2
-          bg-retro-green text-retro-dark border-2 border-retro-green
-          hover:bg-retro-cyan hover:border-retro-cyan
-          transition-all font-mono text-xs font-bold
-          hidden sm:block
-        " style={{marginTop: '37px', marginRight: '-37px'}}
-      >
-        GO
-      </button>
     </div>
   );
 }

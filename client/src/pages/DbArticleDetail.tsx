@@ -4,6 +4,77 @@ import { trpc } from '@/lib/trpc';
 import { Calendar, Clock, User, Tag } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
+import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter';
+import { oneDark } from 'react-syntax-highlighter/dist/esm/styles/prism';
+import { Copy, Check } from 'lucide-react';
+import { useState } from 'react';
+
+// 创建自定义主题：覆盖 oneDark 的背景色为背景色
+const customOneDark = {
+  ...oneDark,
+  'pre[class*="language-"]': {
+    ...oneDark['pre[class*="language-"]'],
+    background: '#0a0e27',
+  },
+  'code[class*="language-"]': {
+    ...oneDark['code[class*="language-"]'],
+    background: '#0a0e27',
+  },
+};
+
+// 带复制按钮的代码块组件
+function CodeBlockWithCopy({ children, language, className }: { children: string, language: string, className?: string }) {
+  const [copied, setCopied] = useState(false);
+
+  const handleCopy = async () => {
+    await navigator.clipboard.writeText(children);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  };
+
+  return (
+    <div className="relative group">
+      <button
+        onClick={handleCopy}
+        className="absolute top-1 right-1 z-10 px-1.5 py-0.5 text-xs font-mono text-retro-green bg-retro-dark border border-retro-green rounded opacity-0 group-hover:opacity-100 transition-opacity hover:bg-retro-green hover:text-retro-dark flex items-center gap-1"
+        title={copied ? '已复制' : '复制'}
+      >
+        {copied ? <Check size={12} /> : <Copy size={12} />}
+        {copied ? '已复制' : '复制'}
+      </button>
+      <SyntaxHighlighter
+        language={language}
+        style={customOneDark}
+        showLineNumbers
+        className={className}
+        customStyle={{
+          background: '#0a0e27',
+          border: '2px solid #00ff41',
+          borderRadius: '4px',
+          margin: '0.25em 0',
+          padding: '0.5rem 1rem 0.5rem 0.75rem',
+        }}
+        lineNumberStyle={{
+          color: '#00ff88',
+          fontFamily: "'Maple Mono', 'Fira Code', 'Consolas', monospace",
+          fontSize: '1rem',
+          lineHeight: '1.6',
+          paddingRight: '1rem',
+          textAlign: 'right',
+          userSelect: 'none',
+        }}
+        codeStyle={{
+          fontFamily: "'Maple Mono', 'Fira Code', 'Consolas', monospace",
+          fontSize: '1rem',
+          lineHeight: '1.6',
+          color: '#00ff41',
+        }}
+      >
+        {children.replace(/\n$/, '')}
+      </SyntaxHighlighter>
+    </div>
+  );
+}
 
 /**
  * Database Article Detail Page - Retro 8-Bit Style
@@ -50,19 +121,19 @@ export default function DbArticleDetail() {
     <main className="flex-1 bg-retro-dark">
       {/* Article Header */}
       <div className="bg-retro-dark border-b-4 border-retro-green">
-        <div className="container py-8" style={{height: '80px'}}>
+        <div className="container py-12">
           {/* Back Button */}
-          <a href="/blog" className="inline-flex items-center gap-2 text-retro-cyan hover:text-retro-green transition-colors mb-6" style={{marginTop: '-43px', height: '15px'}}>
-            <span className="text-sm font-mono" style={{marginTop: '-54px', height: '22px', textAlign: 'left', fontSize: '15px', marginBottom: '-3px'}}>&lt; BACK TO BLOG</span>
+          <a href="/blog" className="inline-flex items-center gap-2 text-retro-cyan hover:text-retro-green transition-colors mb-6">
+            <span className="text-sm font-mono">&lt; BACK TO BLOG</span>
           </a>
 
           {/* Article Title */}
-          <h1 className="text-retro-green text-4xl md:text-5xl mb-6 leading-tight" style={{fontSize: '20px', marginTop: '-39px', marginRight: '11px', marginLeft: '22px'}}>
+          <h1 className="text-retro-green text-3xl md:text-4xl mb-6 leading-tight">
             {article.title}
           </h1>
 
           {/* Article Metadata */}
-          <div className="flex flex-wrap gap-6 text-sm text-retro-green-light border-t-2 border-green-900 pt-6" style={{marginTop: '-55px', paddingLeft: '25px'}}>
+          <div className="flex flex-wrap gap-6 text-base text-retro-green-light border-t-2 border-green-900 pt-6">
             {/* Author */}
             <div className="flex items-center gap-2">
               <User size={16} />
@@ -96,7 +167,7 @@ export default function DbArticleDetail() {
                 <a
                   key={tag}
                   href={`/tags?tag=${encodeURIComponent(tag)}`}
-                  className="inline-flex items-center gap-1 px-3 py-1 bg-green-900 text-retro-green-light text-sm border border-green-900 hover:border-retro-green transition-colors"
+                  className="inline-flex items-center gap-1 px-3 py-1 bg-green-900 text-retro-green-light text-base border border-green-900 hover:border-retro-green transition-colors"
                 >
                   <Tag size={14} />
                   {tag}
@@ -107,68 +178,65 @@ export default function DbArticleDetail() {
 
           {/* Markdown Content */}
           <article className="prose prose-invert prose-green max-w-none">
-            <ReactMarkdown
-              remarkPlugins={[remarkGfm]}
-              components={{
-                h1: ({ children }) => (
-                  <h1 className="text-retro-green text-3xl mb-6 mt-8 font-mono">{children}</h1>
-                ),
-                h2: ({ children }) => (
-                  <h2 className="text-retro-green text-2xl mb-4 mt-6 font-mono">{children}</h2>
-                ),
-                h3: ({ children }) => (
-                  <h3 className="text-retro-cyan text-xl mb-3 mt-4 font-mono">{children}</h3>
-                ),
-                p: ({ children }) => (
-                  <p className="text-retro-green-light mb-4 leading-relaxed">{children}</p>
-                ),
-                code: ({ className, children }) => {
-                  const isInline = !className;
-                  if (isInline) {
-                    return (
-                      <code className="bg-green-900 text-retro-cyan px-1 py-0.5 rounded font-mono text-sm">
-                        {children}
-                      </code>
-                    );
-                  }
-                  return (
-                    <code className="block bg-green-900 text-retro-green p-4 rounded border-2 border-retro-green overflow-x-auto font-mono text-sm">
+            <div className="retro-markdown">
+              <ReactMarkdown
+                remarkPlugins={[remarkGfm]}
+                components={{
+                  a: ({ href, children, ...props }) => (
+                    <a
+                      href={href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-retro-green hover:underline"
+                      {...props}
+                    >
                       {children}
-                    </code>
-                  );
-                },
-                pre: ({ children }) => (
-                  <pre className="bg-green-900 p-4 rounded border-2 border-retro-green overflow-x-auto mb-4">
-                    {children}
-                  </pre>
-                ),
-                ul: ({ children }) => (
-                  <ul className="text-retro-green-light list-disc list-inside mb-4 space-y-2">{children}</ul>
-                ),
-                ol: ({ children }) => (
-                  <ol className="text-retro-green-light list-decimal list-inside mb-4 space-y-2">{children}</ol>
-                ),
-                blockquote: ({ children }) => (
-                  <blockquote className="border-l-4 border-retro-cyan pl-4 italic text-retro-green-light my-4">
-                    {children}
-                  </blockquote>
-                ),
-                a: ({ href, children }) => (
-                  <a href={href} className="text-retro-cyan hover:text-retro-green underline">
-                    {children}
-                  </a>
-                ),
-              }}
-            >
-              {article.content || ''}
-            </ReactMarkdown>
+                    </a>
+                  ),
+                  img: ({ src, alt, ...props }) => (
+                    <img
+                      src={src}
+                      alt={alt || '图片'}
+                      className="max-w-full h-auto rounded my-4"
+                      loading="lazy"
+                      {...props}
+                    />
+                  ),
+                  code({ node, inline, className, children, ...props }: any) {
+                    const match = /language-(\w+)/.exec(className || '');
+                    const language = match ? match[1] : '';
+
+                    // 内联代码
+                    if (inline || !language) {
+                      return (
+                        <code className="inline-code" {...props}>
+                          {children}
+                        </code>
+                      );
+                    }
+
+                    // 代码块使用带复制按钮的组件
+                    return (
+                      <CodeBlockWithCopy
+                        language={language}
+                        className={className}
+                      >
+                        {String(children).replace(/\n$/, '')}
+                      </CodeBlockWithCopy>
+                    );
+                  },
+                }}
+              >
+                {article.content || ''}
+              </ReactMarkdown>
+            </div>
           </article>
         </div>
       </div>
 
       {/* Navigation */}
       <div className="border-t-4 border-retro-green bg-retro-dark">
-        <div className="container py-12" style={{paddingTop: '29px', paddingBottom: '25px'}}>
+        <div className="container py-12">
           <div className="text-center">
             <a href="/blog" className="btn-retro">
               {language === 'zh' ? '返回博客列表' : 'Back to Blog'}

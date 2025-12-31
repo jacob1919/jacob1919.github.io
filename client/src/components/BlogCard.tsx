@@ -19,7 +19,6 @@ export interface BlogCardProps {
 export default function BlogCard({
   id,
   title,
-  excerpt,
   date,
   tags,
   image = '/images/article-placeholder.png',
@@ -28,24 +27,19 @@ export default function BlogCard({
 }: BlogCardProps) {
   // Use slug for database articles, id for static articles
   const articleUrl = isFromDb ? `/article/${slug}` : `/blog/${id}`;
-  
+
   return (
     <Link href={articleUrl} className="block group">
       <div className="card-retro overflow-hidden">
         {/* Content */}
         <div className="space-y-3">
           {/* Title */}
-          <h3 className="text-retro-green text-base md:text-lg group-hover:text-retro-cyan transition-colors line-clamp-2 leading-tight">
+          <h3 className="text-retro-green text-xs md:text-sm group-hover:text-retro-cyan transition-colors leading-snug font-medium">
             {title}
           </h3>
 
-          {/* Excerpt */}
-          <p className="text-retro-green-light text-sm leading-relaxed line-clamp-2">
-            {excerpt}
-          </p>
-
           {/* Meta Information */}
-          <div className="flex items-center gap-2 text-xs text-retro-green-light border-t-2 border-green-900 pt-3">
+          <div className="flex items-center gap-2 text-lg text-retro-green-light border-t-2 border-green-900 pt-3">
             <Calendar size={14} />
             <span>{new Date(date).toLocaleDateString()}</span>
           </div>
@@ -57,13 +51,13 @@ export default function BlogCard({
                 <span
                   key={tag}
                   className="
-                    inline-flex items-center gap-1 px-2 py-1
-                    bg-green-900 text-retro-green-light text-xs
+                    inline-flex items-center gap-1 px-2 py-1 min-h-[28px]
+                    bg-green-900 text-retro-green-light text-base
                     border border-green-900
                   "
                 >
-                  <Tag size={12} />
-                  {tag}
+                  <Tag size={14} />
+                  <span className="leading-tight">{tag}</span>
                 </span>
               ))}
             </div>

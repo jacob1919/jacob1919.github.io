@@ -1,6 +1,7 @@
 import { Menu, X } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { Link } from 'wouter';
+import SearchBox from './SearchBox';
 
 /**
  * Navigation Component - Retro 8-Bit Style
@@ -91,7 +92,8 @@ export default function Navigation() {
         </Link>
 
         {/* Navigation Links */}
-        <div className="flex-1 flex flex-col p-4 gap-2 md:flex-row md:p-0 md:gap-0 md:items-center md:justify-between md:border-b-4 md:border-retro-green">
+        <div className="relative flex-1 flex flex-col p-4 gap-2 md:flex-row md:p-0 md:gap-0 md:items-center md:border-b-4 md:border-retro-green">
+          {/* All Nav Items */}
           <div className="flex flex-col gap-2 md:flex-row md:gap-0">
             {navItems.map((item) => (
               <Link
@@ -109,6 +111,11 @@ export default function Navigation() {
                 {item.label}
               </Link>
             ))}
+          </div>
+
+          {/* Search Box - Desktop only, absolute centered */}
+          <div className="hidden md:block absolute left-1/2 -translate-x-1/2">
+            <SearchBox />
           </div>
         </div>
 

@@ -149,7 +149,9 @@ export async function getAllArticles(): Promise<Article[]> {
   if (!db) {
     return [];
   }
-  return db.select().from(articles).where(eq(articles.published, "published")).orderBy(desc(articles.date));
+  const result = await db.select().from(articles).where(eq(articles.published, "published")).orderBy(desc(articles.date));
+  console.log('[getAllArticles] Found', result.length, 'published articles');
+  return result;
 }
 
 export async function getArticleBySlug(slug: string): Promise<Article | undefined> {

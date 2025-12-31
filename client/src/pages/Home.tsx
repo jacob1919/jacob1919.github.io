@@ -1,6 +1,5 @@
 import Hero from "@/components/Hero";
 import BlogCard from "@/components/BlogCard";
-import { articles as staticArticles } from "@/lib/articles";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { trpc } from "@/lib/trpc";
@@ -13,33 +12,23 @@ import { trpc } from "@/lib/trpc";
 export default function Home() {
   const { user, loading, error, isAuthenticated, logout } = useAuth();
   const { language } = useLanguage();
-  
+
   // Fetch articles from database
   const { data: dbArticles, isLoading } = trpc.articles.list.useQuery();
-  
-  // Combine database articles with static articles, prioritizing database articles
-  const allArticles = [
-    ...(dbArticles || []).filter(a => a.published === 'published').map(article => ({
+
+  // 只使用数据库中已发布的文章
+  const allArticles = (dbArticles || [])
+    .filter(a => a.published === 'published')
+    .slice(0, 6)
+    .map(article => ({
       id: article.id,
       title: article.title,
-      excerpt: article.excerpt || '',
       date: article.date ? new Date(article.date).toLocaleDateString('en-US', { month: 'numeric', day: 'numeric', year: 'numeric' }) : '',
       tags: typeof article.tags === 'string' ? JSON.parse(article.tags) : article.tags || [],
       image: article.image || '/images/article-placeholder.png',
       slug: article.slug,
       isFromDb: true,
-    })),
-    ...staticArticles.slice(0, 6).map(article => ({
-      id: article.id,
-      title: article.title,
-      excerpt: article.excerpt,
-      date: article.date,
-      tags: article.tags,
-      image: article.image,
-      slug: article.id.toString(),
-      isFromDb: false,
-    })),
-  ].slice(0, 6);
+    }));
 
   return (
     <div className="w-full">
@@ -65,11 +54,10 @@ export default function Home() {
               </div>
             ) : (
               allArticles.map((article) => (
-                <BlogCard 
-                  key={article.isFromDb ? `db-${article.id}` : `static-${article.id}`} 
+                <BlogCard
+                  key={article.isFromDb ? `db-${article.id}` : `static-${article.id}`}
                   id={article.id}
                   title={article.title}
-                  excerpt={article.excerpt}
                   date={article.date}
                   tags={article.tags}
                   image={article.image}

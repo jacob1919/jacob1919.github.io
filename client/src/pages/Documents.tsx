@@ -53,7 +53,7 @@ function CodeBlockWithCopy({ children, language, className }: { children: string
         }}
         lineNumberStyle={{
           color: '#00ff88',
-          fontFamily: "'Fira Code', 'Consolas', monospace",
+          fontFamily: "'Maple Mono', 'Fira Code', 'Consolas', monospace",
           fontSize: '1rem',
           lineHeight: '1.6',
           paddingRight: '1rem',
@@ -61,7 +61,7 @@ function CodeBlockWithCopy({ children, language, className }: { children: string
           userSelect: 'none',
         }}
         codeStyle={{
-          fontFamily: "'Fira Code', 'Consolas', monospace",
+          fontFamily: "'Maple Mono', 'Fira Code', 'Consolas', monospace",
           fontSize: '1rem',
           lineHeight: '1.6',
           color: '#00ff41',
@@ -139,6 +139,7 @@ type Document = {
 
 // 程序员常用字体
 const FONTS = [
+  { name: 'Maple Mono', value: "'Maple Mono', monospace" },
   { name: '默认', value: '' },
   { name: 'Fira Code', value: "'Fira Code', monospace" },
   { name: 'JetBrains Mono', value: "'JetBrains Mono', monospace" },

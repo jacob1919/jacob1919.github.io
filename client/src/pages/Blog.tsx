@@ -1,4 +1,3 @@
-import { articles as staticArticles } from '@/lib/articles';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { t } from '@/lib/translations';
 import { Link } from 'wouter';
@@ -11,27 +10,20 @@ import { trpc } from '@/lib/trpc';
  */
 export default function Blog() {
   const { language } = useLanguage();
-  
+
   // Fetch articles from database
   const { data: dbArticles, isLoading } = trpc.articles.list.useQuery();
-  
-  // Combine database articles with static articles
-  const allArticles = [
-    ...(dbArticles || []).filter(a => a.published === 'published').map(article => ({
+
+  // 只使用数据库中已发布的文章
+  const allArticles = (dbArticles || [])
+    .filter(a => a.published === 'published')
+    .map(article => ({
       id: article.id,
       title: article.title,
       date: article.date ? new Date(article.date).toLocaleDateString() : '',
       slug: article.slug,
       isFromDb: true,
-    })),
-    ...staticArticles.map(article => ({
-      id: article.id,
-      title: article.title,
-      date: article.date,
-      slug: article.id.toString(),
-      isFromDb: false,
-    })),
-  ];
+    }));
 
   return (
     <main className="flex-1 bg-retro-dark relative">

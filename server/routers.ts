@@ -275,6 +275,7 @@ published: false
         }
 
         const newStatus = article.published === 'published' ? 'draft' : 'published';
+        console.log('[togglePublish] Article', input.articleId, 'changing from', article.published, 'to', newStatus);
         await updateArticle(input.articleId, { published: newStatus });
 
         return { success: true, published: newStatus };
