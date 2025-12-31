@@ -1,0 +1,27 @@
+{
+  "version": "7",
+  "dialect": "mysql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "5",
+      "when": 1766978655665,
+      "tag": "0000_lowly_toro",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "5",
+      "when": 1766978736762,
+      "tag": "0001_skinny_carlie_cooper",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "5",
+      "when": 1766983480188,
+      "tag": "0002_thankful_bullseye",
+      "breakpoints": true
+    }
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "query": "SELECT id, title, slug, author, published, createdAt FROM articles;",
+  "command": "mysql --batch --raw --column-names --default-character-set=utf8mb4 --host gateway02.us-east-1.prod.aws.tidbcloud.com --port 4000 --user 24aRNqXg6fiVrqm.root --database c4Y9QmkmDvmvVxCUnGZ8Tz --execute SELECT id, title, slug, author, published, createdAt FROM articles;",
+  "rows": [
+    {
+      "id": "1",
+      "title": "动态数组",
+      "slug": "",
+      "author": "翔 喻",
+      "published": "draft",
+      "createdAt": "2025-12-29 04:50:32"
+    },
+    {
+      "id": "2",
+      "title": "测试文章：Markdown 自动解析",
+      "slug": "markdown-",
+      "author": "系统管理员",
+      "published": "published",
+      "createdAt": "2025-12-29 04:54:26"
+    }
+  ],
+  "messages": [],
+  "stdout": "id\ttitle\tslug\tauthor\tpublished\tcreatedAt\n1\t动态数组\t\t翔 喻\tdraft\t2025-12-29 04:50:32\n2\t测试文章：Markdown 自动解析\tmarkdown-\t系统管理员\tpublished\t2025-12-29 04:54:26\n",
+  "stderr": "",
+  "execution_time_ms": 51
+}
