@@ -1,7 +1,8 @@
-import { eq, desc } from "drizzle-orm";
+import { eq, desc, isNull, and } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/mysql2";
-import { InsertUser, users, files, InsertFile, File, articles, InsertArticle, Article } from "../drizzle/schema";
+import { InsertUser, users, files, InsertFile, File, articles, InsertArticle, Article, reviews, InsertReview, Review, folders, InsertFolder, Folder } from "../drizzle/schema";
 import { ENV } from './_core/env';
+import { storageCreateFolder, storageDeleteFolder, storageRenameFolder } from "./storage";
 
 let _db: ReturnType<typeof drizzle> | null = null;
 
@@ -100,12 +101,24 @@ export async function createFile(file: InsertFile): Promise<File> {
   return insertedFile[0]!;
 }
 
-export async function getUserFiles(userId: number): Promise<File[]> {
+export async function getUserFiles(userId: number, folderId?: number | null): Promise<File[]> {
   const db = await getDb();
   if (!db) {
     return [];
   }
-  return db.select().from(files).where(eq(files.userId, userId)).orderBy(desc(files.createdAt));
+
+  if (folderId === undefined) {
+    // Return all files
+    return db.select().from(files).where(eq(files.userId, userId)).orderBy(desc(files.createdAt));
+  }
+
+  if (folderId === null) {
+    // Return only root files (folderId is null)
+    return db.select().from(files).where(and(eq(files.userId, userId), isNull(files.folderId))).orderBy(desc(files.createdAt));
+  }
+
+  // Return files in specific folder
+  return db.select().from(files).where(and(eq(files.userId, userId), eq(files.folderId, folderId))).orderBy(desc(files.createdAt));
 }
 
 export async function getFileById(fileId: number): Promise<File | undefined> {
@@ -131,6 +144,109 @@ export async function deleteFile(fileId: number): Promise<void> {
     throw new Error("Database not available");
   }
   await db.delete(files).where(eq(files.id, fileId));
+}
+
+// Folder queries
+export async function createFolder(folder: InsertFolder): Promise<Folder> {
+  const db = await getDb();
+  if (!db) {
+    throw new Error("Database not available");
+  }
+  await db.insert(folders).values(folder);
+  const insertedFolders = await db.select().from(folders).where(eq(folders.userId, folder.userId)).orderBy(desc(folders.createdAt));
+  const newFolder = insertedFolders[0]!;
+
+  // 在文件系统中创建对应的文件夹目录
+  // 使用 folders/{userId}/{folderId} 作为存储路径
+  await storageCreateFolder(`folders/${folder.userId}/${newFolder.id}`);
+
+  return newFolder;
+}
+
+export async function getUserFolders(userId: number): Promise<Folder[]> {
+  const db = await getDb();
+  if (!db) {
+    return [];
+  }
+  // Get top-level folders (parentId is null)
+  return db.select().from(folders).where(eq(folders.userId, userId)).orderBy(desc(folders.createdAt));
+}
+
+export async function getFolderById(folderId: number): Promise<Folder | undefined> {
+  const db = await getDb();
+  if (!db) {
+    return undefined;
+  }
+  const result = await db.select().from(folders).where(eq(folders.id, folderId)).limit(1);
+  return result.length > 0 ? result[0] : undefined;
+}
+
+export async function updateFolder(folderId: number, updates: { name?: string }): Promise<void> {
+  const db = await getDb();
+  if (!db) {
+    throw new Error("Database not available");
+  }
+  await db.update(folders).set(updates).where(eq(folders.id, folderId));
+  // 注意：重命名文件夹不重命名文件系统目录，因为那会影响所有文件的路径
+}
+
+export async function deleteFolder(folderId: number, userId: number): Promise<void> {
+  const db = await getDb();
+  if (!db) {
+    throw new Error("Database not available");
+  }
+
+  // 先删除文件系统中的文件夹目录
+  await storageDeleteFolder(`folders/${userId}/${folderId}`);
+
+  // Then, move all files in this folder to root (set folderId to null)
+  await db.update(files).set({ folderId: null }).where(eq(files.folderId, folderId));
+
+  // Then delete the folder
+  await db.delete(folders).where(eq(folders.id, folderId));
+}
+
+export async function moveFileToFolder(fileId: number, folderId: number | null, userId: number): Promise<void> {
+  const db = await getDb();
+  if (!db) {
+    throw new Error("Database not available");
+  }
+
+  // Get the file to know its current location
+  const fileRecords = await db.select().from(files).where(eq(files.id, fileId)).limit(1);
+  if (fileRecords.length === 0) {
+    throw new Error("File not found");
+  }
+  const file = fileRecords[0]!;
+
+  const oldKey = file.fileKey;
+  let newKey = oldKey;
+
+  if (folderId === null) {
+    // Moving to root: extract filename and create new key in files/{userId}/
+    const fileName = oldKey.split('/').pop() || oldKey;
+    newKey = `files/${userId}/${fileName}`;
+  } else {
+    // Moving to folder: create new key in folders/{userId}/{folderId}/
+    const fileName = oldKey.split('/').pop() || oldKey;
+    newKey = `folders/${userId}/${folderId}/${fileName}`;
+  }
+
+  // Only move if the key actually changed
+  if (oldKey !== newKey) {
+    // Move the file in storage
+    await storageMoveFile(oldKey, newKey);
+
+    // Update the database with new key and url
+    const newUrl = `http://localhost:3000/uploads/${newKey.split('/').map(s => encodeURIComponent(s)).join('/')}`;
+
+    await db.update(files)
+      .set({ folderId, fileKey: newKey, fileUrl: newUrl })
+      .where(eq(files.id, fileId));
+  } else {
+    // Just update the folderId in database
+    await db.update(files).set({ folderId }).where(eq(files.id, fileId));
+  }
 }
 
 // Article queries
@@ -186,4 +302,66 @@ export async function getUserArticles(userId: number): Promise<Article[]> {
     return [];
   }
   return db.select().from(articles).where(eq(articles.userId, userId)).orderBy(desc(articles.createdAt));
+}
+
+// Reviews CRUD operations
+export async function createReview(review: InsertReview): Promise<Review> {
+  const db = await getDb();
+  if (!db) {
+    throw new Error("Database not available");
+  }
+  await db.insert(reviews).values(review);
+  const insertedReview = await db.select().from(reviews).where(eq(reviews.slug, review.slug!)).limit(1);
+  return insertedReview[0]!;
+}
+
+export async function getAllReviews(): Promise<Review[]> {
+  const db = await getDb();
+  if (!db) {
+    return [];
+  }
+  const result = await db.select().from(reviews).where(eq(reviews.published, "published")).orderBy(desc(reviews.createdAt));
+  console.log('[getAllReviews] Found', result.length, 'published reviews');
+  return result;
+}
+
+export async function getReviewsByCategory(category: string): Promise<Review[]> {
+  const db = await getDb();
+  if (!db) {
+    return [];
+  }
+  return db.select().from(reviews).where(eq(reviews.category, category as any)).orderBy(desc(reviews.createdAt));
+}
+
+export async function getReviewBySlug(slug: string): Promise<Review | undefined> {
+  const db = await getDb();
+  if (!db) {
+    return undefined;
+  }
+  const result = await db.select().from(reviews).where(eq(reviews.slug, slug)).limit(1);
+  return result.length > 0 ? result[0] : undefined;
+}
+
+export async function updateReview(id: number, review: Partial<InsertReview>): Promise<void> {
+  const db = await getDb();
+  if (!db) {
+    throw new Error("Database not available");
+  }
+  await db.update(reviews).set(review).where(eq(reviews.id, id));
+}
+
+export async function deleteReview(id: number): Promise<void> {
+  const db = await getDb();
+  if (!db) {
+    throw new Error("Database not available");
+  }
+  await db.delete(reviews).where(eq(reviews.id, id));
+}
+
+export async function getUserReviews(userId: number): Promise<Review[]> {
+  const db = await getDb();
+  if (!db) {
+    return [];
+  }
+  return db.select().from(reviews).where(eq(reviews.userId, userId)).orderBy(desc(reviews.createdAt));
 }

@@ -149,3 +149,119 @@ export async function storageGet(relKey: string): Promise<{ key: string; url: st
     url: await buildDownloadUrl(baseUrl, key, apiKey),
   };
 }
+
+// 创建文件夹目录
+export async function storageCreateFolder(relKey: string): Promise<void> {
+  const key = normalizeKey(relKey);
+
+  if (isDevMode()) {
+    await ensureUploadDir();
+    const uploadDir = getLocalUploadDir();
+    const folderPath = path.join(uploadDir, key);
+    await fs.mkdir(folderPath, { recursive: true });
+    console.log(`[DevStorage] Folder created: ${folderPath}`);
+    return;
+  }
+
+  // 生产模式：创建空文件作为占位符来表示文件夹
+  const markerKey = `${key}/.folder`;
+  await storagePut(markerKey, Buffer.from(''), 'text/plain');
+}
+
+// 删除文件夹目录（递归）
+export async function storageDeleteFolder(relKey: string): Promise<void> {
+  const key = normalizeKey(relKey);
+
+  if (isDevMode()) {
+    await ensureUploadDir();
+    const uploadDir = getLocalUploadDir();
+    const folderPath = path.join(uploadDir, key);
+
+    try {
+      await fs.rm(folderPath, { recursive: true, force: true });
+      console.log(`[DevStorage] Folder deleted: ${folderPath}`);
+    } catch (error) {
+      console.warn(`[DevStorage] Folder deletion failed: ${error}`);
+    }
+    return;
+  }
+
+  // 生产模式：需要递归删除所有文件
+  // 这需要额外的 API 支持，暂时抛出错误
+  throw new Error("Folder deletion not supported in production mode yet");
+}
+
+// 重命名文件夹
+export async function storageRenameFolder(oldKey: string, newKey: string): Promise<void> {
+  const oldKeyNormalized = normalizeKey(oldKey);
+  const newKeyNormalized = normalizeKey(newKey);
+
+  if (isDevMode()) {
+    await ensureUploadDir();
+    const uploadDir = getLocalUploadDir();
+    const oldPath = path.join(uploadDir, oldKeyNormalized);
+    const newPath = path.join(uploadDir, newKeyNormalized);
+
+    await fs.rename(oldPath, newPath);
+    console.log(`[DevStorage] Folder renamed: ${oldPath} -> ${newPath}`);
+    return;
+  }
+
+  throw new Error("Folder renaming not supported in production mode yet");
+}
+
+// 移动文件
+export async function storageMoveFile(oldKey: string, newKey: string): Promise<void> {
+  const oldKeyNormalized = normalizeKey(oldKey);
+  const newKeyNormalized = normalizeKey(newKey);
+
+  if (isDevMode()) {
+    await ensureUploadDir();
+    const uploadDir = getLocalUploadDir();
+    const oldPath = path.join(uploadDir, oldKeyNormalized);
+    const newPath = path.join(uploadDir, newKeyNormalized);
+
+    // 确保目标目录存在
+    const newDir = path.dirname(newPath);
+    await fs.mkdir(newDir, { recursive: true });
+
+    await fs.rename(oldPath, newPath);
+    console.log(`[DevStorage] File moved: ${oldPath} -> ${newPath}`);
+    return;
+  }
+
+  throw new Error("File moving not supported in production mode yet");
+}
+
+// 递归删除文件夹中的所有文件
+export async function storageDeleteFolderRecursive(relKey: string): Promise<void> {
+  const key = normalizeKey(relKey);
+
+  if (isDevMode()) {
+    await ensureUploadDir();
+    const uploadDir = getLocalUploadDir();
+    const folderPath = path.join(uploadDir, key);
+
+    try {
+      const entries = await fs.readdir(folderPath, { withFileTypes: true });
+
+      for (const entry of entries) {
+        const fullPath = path.join(folderPath, entry.name);
+        if (entry.isDirectory()) {
+          await storageDeleteFolderRecursive(path.join(key, entry.name));
+        } else {
+          await fs.unlink(fullPath);
+        }
+      }
+
+      await fs.rmdir(folderPath);
+      console.log(`[DevStorage] Folder recursively deleted: ${folderPath}`);
+    } catch (error) {
+      // 文件夹可能不存在，忽略错误
+      console.warn(`[DevStorage] Folder recursive deletion warning: ${error}`);
+    }
+    return;
+  }
+
+  throw new Error("Recursive folder deletion not supported in production mode yet");
+}
