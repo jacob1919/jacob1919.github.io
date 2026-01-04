@@ -1,71 +1,33 @@
-// OneDrive Storage Integration
-// 使用 Microsoft Graph API 与 OneDrive 进行文件操作
+// OneDrive Storage Integration via WebDAV
+// 使用 WebDAV 协议直接访问 OneDrive，无需 Azure AD
 
-import { ClientSecretCredential } from '@azure/identity';
-import { Client } from '@microsoft/microsoft-graph-client';
+import { createClient, WebDAVClient } from 'webdav';
 
 // ==================== 类型定义 ====================
 
 export interface OneDriveConfig {
-  clientId: string;
-  clientSecret: string;
-  tenantId: string;
-  driveId?: string; // 可选：特定驱动器 ID
+  username: string; // Microsoft 账号邮箱
+  password: string; // 应用密码
+  webdavBase?: string; // 可选：自定义 WebDAV 端点
 }
 
-export interface OneDriveFile {
-  id: string;
-  name: string;
-  size: number;
-  webUrl: string;
-  downloadUrl?: string;
-  parentReference?: {
-    id?: string;
-    path?: string;
-  };
-}
+// ==================== WebDAV 客户端 ====================
 
-export interface OneDriveFolder {
-  id: string;
-  name: string;
-  parentReference?: {
-    id?: string;
-    path?: string;
-  };
-}
-
-// ==================== OneDrive 客户端 ====================
-
-class OneDriveClient {
-  private client: Client;
-  private driveId: string | undefined;
+class OneDriveWebDAVClient {
+  private client: WebDAVClient;
+  private remoteBasePath: string;
 
   constructor(config: OneDriveConfig) {
-    // 创建 Azure 凭据
-    const credential = new ClientSecretCredential(
-      config.tenantId,
-      config.clientId,
-      config.clientSecret
-    );
+    // OneDrive 个人版的 WebDAV 端点
+    const webdavUrl = config.webdavBase || 'https://d.docs.live.net/';
 
-    // 创建 Graph 客户端
-    this.client = Client.initWithMiddleware({
-      authProvider: {
-        getAccessToken: async () => {
-          const token = await credential.getToken('https://graph.microsoft.com/.default');
-          return token.token;
-        },
-      },
+    this.client = createClient(webdavUrl, {
+      username: config.username,
+      password: config.password,
     });
 
-    this.driveId = config.driveId;
-  }
-
-  /**
-   * 获取当前用户的驱动器
-   */
-  private getDriveEndpoint(): string {
-    return this.driveId ? `/drives/${this.driveId}` : '/me/drive';
+    // OneDrive 根路径
+    this.remoteBasePath = '/Documents';
   }
 
   /**
@@ -76,110 +38,50 @@ class OneDriveClient {
   }
 
   /**
-   * 上传文件（小文件，< 4MB）
+   * 获取完整的远程路径
    */
-  async uploadFile(relativePath: string, content: Buffer, mimeType: string): Promise<{ url: string; id: string }> {
-    try {
-      const path = this.normalizePath(relativePath);
-      const filename = path.split('/').pop() || 'file';
-
-      // 如果包含文件夹路径，需要先创建文件夹
-      const folderPath = path.substring(0, path.lastIndexOf('/'));
-      if (folderPath) {
-        await this.ensureFolderExists(folderPath);
-      }
-
-      // 构建上传端点
-      const endpoint = `${this.getDriveEndpoint()}/root:/${encodeURIComponent(path)}:/content`;
-
-      // 上传文件
-      const response = await this.client.api(endpoint).put(content);
-
-      console.log(`[OneDrive] File uploaded: ${relativePath} -> ${response.id}`);
-
-      return {
-        url: response.webUrl || '',
-        id: response.id,
-      };
-    } catch (error) {
-      console.error(`[OneDrive] Upload failed for ${relativePath}:`, error);
-      throw new Error(`Failed to upload file to OneDrive: ${error}`);
-    }
+  private getRemotePath(relativePath: string): string {
+    const normalized = this.normalizePath(relativePath);
+    return `${this.remoteBasePath}/${normalized}`;
   }
 
   /**
-   * 上传大文件（使用分块上传）
+   * 上传文件
    */
-  async uploadLargeFile(
-    relativePath: string,
-    content: Buffer,
-    mimeType: string,
-    onProgress?: (progress: number) => void
-  ): Promise<{ url: string; id: string }> {
+  async uploadFile(relativePath: string, content: Buffer, mimeType: string): Promise<{ url: string; id: string }> {
     try {
-      const path = this.normalizePath(relativePath);
+      const remotePath = this.getRemotePath(relativePath);
 
-      // 如果包含文件夹路径，需要先创建文件夹
-      const folderPath = path.substring(0, path.lastIndexOf('/'));
-      if (folderPath) {
-        await this.ensureFolderExists(folderPath);
+      // 确保目录存在
+      const directory = this.remoteBasePath + '/' + this.normalizePath(relativePath).substring(0, relativePath.lastIndexOf('/'));
+      if (relativePath.includes('/')) {
+        await this.ensureDirectoryExists(directory);
       }
 
-      // 创建上传会话
-      const endpoint = `${this.getDriveEndpoint()}/root:/${encodeURIComponent(path)}:/createUploadSession`;
-      const session = await this.client.api(endpoint).post({});
+      // 将 Buffer 转换为字符串（WebDAV 库需要）
+      const contentString = content.toString('utf-8');
 
-      if (!session.uploadUrl) {
-        throw new Error('Failed to create upload session');
-      }
+      // 上传文件
+      await this.client.putFileContents(remotePath, contentString, {
+        overwrite: true,
+      });
 
-      // 分块上传（每块 3MB）
-      const chunkSize = 3 * 1024 * 1024;
-      const totalBytes = content.length;
-      let uploadedBytes = 0;
+      // 获取文件信息
+      const file = await this.client.stat(remotePath);
 
-      const fileBuffer = content;
+      console.log(`[OneDrive WebDAV] File uploaded: ${relativePath}`);
 
-      while (uploadedBytes < totalBytes) {
-        const chunkEnd = Math.min(uploadedBytes + chunkSize, totalBytes);
-        const chunk = fileBuffer.subarray(uploadedBytes, chunkEnd);
-        const contentLength = chunkEnd - uploadedBytes;
-
-        // 上传块
-        const chunkResponse = await fetch(session.uploadUrl, {
-          method: 'PUT',
-          headers: {
-            'Content-Length': contentLength.toString(),
-            'Content-Range': `bytes ${uploadedBytes}-${chunkEnd - 1}/${totalBytes}`,
-          },
-          body: chunk.buffer as any,
-        });
-
-        if (!chunkResponse.ok) {
-          throw new Error(`Chunk upload failed: ${chunkResponse.statusText}`);
-        }
-
-        uploadedBytes = chunkEnd;
-
-        // 报告进度
-        if (onProgress) {
-          onProgress((uploadedBytes / totalBytes) * 100);
-        }
-      }
-
-      // 获取最终文件信息
-      const response = await fetch(session.uploadUrl, { method: 'GET' });
-      const file = await response.json();
-
-      console.log(`[OneDrive] Large file uploaded: ${relativePath} -> ${file.id}`);
+      // 生成共享 URL（使用 OneDrive Web 界面）
+      const filename = relativePath.split('/').pop() || 'file';
+      const url = this.generateShareUrl(filename);
 
       return {
-        url: file.webUrl || '',
-        id: file.id,
+        url,
+        id: this.generateId(file),
       };
     } catch (error) {
-      console.error(`[OneDrive] Large upload failed for ${relativePath}:`, error);
-      throw new Error(`Failed to upload large file to OneDrive: ${error}`);
+      console.error(`[OneDrive WebDAV] Upload failed for ${relativePath}:`, error);
+      throw new Error(`Failed to upload file to OneDrive: ${error}`);
     }
   }
 
@@ -188,31 +90,25 @@ class OneDriveClient {
    */
   async downloadFile(relativePath: string): Promise<Buffer> {
     try {
-      const path = this.normalizePath(relativePath);
-      const endpoint = `${this.getDriveEndpoint()}/root:/${encodeURIComponent(path)}/content`;
+      const remotePath = this.getRemotePath(relativePath);
 
-      // 获取下载 URL
-      const fileMeta = await this.client.api(`${this.getDriveEndpoint()}/root:/${encodeURIComponent(path)}`).get();
-      const downloadUrl = fileMeta['@microsoft.graph.downloadUrl'];
+      // 获取文件内容（返回字符串或 ArrayBuffer）
+      const content = await this.client.getFileContents(remotePath, { format: 'text' });
 
-      if (!downloadUrl) {
-        throw new Error('No download URL available');
+      console.log(`[OneDrive WebDAV] File downloaded: ${relativePath}`);
+
+      // 处理不同的返回类型
+      if (typeof content === 'string') {
+        return Buffer.from(content, 'utf-8');
+      } else if (content instanceof ArrayBuffer) {
+        return Buffer.from(content);
+      } else if (Buffer.isBuffer(content)) {
+        return content;
+      } else {
+        throw new Error(`Unsupported content type: ${typeof content}`);
       }
-
-      // 使用 fetch 下载文件
-      const response = await fetch(downloadUrl);
-      if (!response.ok) {
-        throw new Error(`Download failed: ${response.statusText}`);
-      }
-
-      const arrayBuffer = await response.arrayBuffer();
-      const buffer = Buffer.from(arrayBuffer);
-
-      console.log(`[OneDrive] File downloaded: ${relativePath}`);
-
-      return buffer;
     } catch (error) {
-      console.error(`[OneDrive] Download failed for ${relativePath}:`, error);
+      console.error(`[OneDrive WebDAV] Download failed for ${relativePath}:`, error);
       throw new Error(`Failed to download file from OneDrive: ${error}`);
     }
   }
@@ -222,14 +118,13 @@ class OneDriveClient {
    */
   async deleteFile(relativePath: string): Promise<void> {
     try {
-      const path = this.normalizePath(relativePath);
-      const endpoint = `${this.getDriveEndpoint()}/root:/${encodeURIComponent(path)}`;
+      const remotePath = this.getRemotePath(relativePath);
 
-      await this.client.api(endpoint).delete();
+      await this.client.deleteFile(remotePath);
 
-      console.log(`[OneDrive] File deleted: ${relativePath}`);
+      console.log(`[OneDrive WebDAV] File deleted: ${relativePath}`);
     } catch (error) {
-      console.error(`[OneDrive] Delete failed for ${relativePath}:`, error);
+      console.error(`[OneDrive WebDAV] Delete failed for ${relativePath}:`, error);
       throw new Error(`Failed to delete file from OneDrive: ${error}`);
     }
   }
@@ -239,28 +134,20 @@ class OneDriveClient {
    */
   async moveFile(oldPath: string, newPath: string): Promise<void> {
     try {
-      const oldNormalized = this.normalizePath(oldPath);
-      const newNormalized = this.normalizePath(newPath);
+      const oldRemote = this.getRemotePath(oldPath);
+      const newRemote = this.getRemotePath(newPath);
 
-      // 确保目标文件夹存在
-      const newFolderPath = newNormalized.substring(0, newNormalized.lastIndexOf('/'));
-      if (newFolderPath) {
-        await this.ensureFolderExists(newFolderPath);
+      // 确保目标目录存在
+      const newDirectory = this.remoteBasePath + '/' + this.normalizePath(newPath).substring(0, newPath.lastIndexOf('/'));
+      if (newPath.includes('/')) {
+        await this.ensureDirectoryExists(newDirectory);
       }
 
-      const endpoint = `${this.getDriveEndpoint()}/root:/${encodeURIComponent(oldNormalized)}`;
-      const filename = newNormalized.split('/').pop() || 'file';
+      await this.client.moveFile(oldRemote, newRemote);
 
-      await this.client.api(endpoint).patch({
-        name: filename,
-        parentReference: {
-          path: `/${newFolderPath}`,
-        },
-      });
-
-      console.log(`[OneDrive] File moved: ${oldPath} -> ${newPath}`);
+      console.log(`[OneDrive WebDAV] File moved: ${oldPath} -> ${newPath}`);
     } catch (error) {
-      console.error(`[OneDrive] Move failed for ${oldPath}:`, error);
+      console.error(`[OneDrive WebDAV] Move failed for ${oldPath}:`, error);
       throw new Error(`Failed to move file in OneDrive: ${error}`);
     }
   }
@@ -268,32 +155,14 @@ class OneDriveClient {
   /**
    * 创建文件夹
    */
-  async createFolder(relativePath: string): Promise<{ id: string; name: string }> {
+  async createFolder(relativePath: string): Promise<void> {
     try {
-      const path = this.normalizePath(relativePath);
-      const folderName = path.split('/').pop() || 'folder';
-      const parentPath = path.substring(0, path.lastIndexOf('/'));
+      const directory = this.remoteBasePath + '/' + this.normalizePath(relativePath);
+      await this.ensureDirectoryExists(directory);
 
-      let endpoint = `${this.getDriveEndpoint()}/root/children`;
-      const body: any = {
-        name: folderName,
-        folder: {},
-      };
-
-      if (parentPath) {
-        endpoint = `${this.getDriveEndpoint()}/root:/${encodeURIComponent(parentPath)}:/children`;
-      }
-
-      const response = await this.client.api(endpoint).post(body);
-
-      console.log(`[OneDrive] Folder created: ${relativePath} -> ${response.id}`);
-
-      return {
-        id: response.id,
-        name: response.name,
-      };
+      console.log(`[OneDrive WebDAV] Folder created: ${relativePath}`);
     } catch (error) {
-      console.error(`[OneDrive] Create folder failed for ${relativePath}:`, error);
+      console.error(`[OneDrive WebDAV] Create folder failed for ${relativePath}:`, error);
       throw new Error(`Failed to create folder in OneDrive: ${error}`);
     }
   }
@@ -303,32 +172,31 @@ class OneDriveClient {
    */
   async deleteFolder(relativePath: string): Promise<void> {
     try {
-      const path = this.normalizePath(relativePath);
-      const endpoint = `${this.getDriveEndpoint()}/root:/${encodeURIComponent(path)}`;
+      const remotePath = this.getRemotePath(relativePath);
 
-      await this.client.api(endpoint).delete();
+      // 使用 deleteFile 删除文件夹
+      await this.client.deleteFile(remotePath);
 
-      console.log(`[OneDrive] Folder deleted: ${relativePath}`);
+      console.log(`[OneDrive WebDAV] Folder deleted: ${relativePath}`);
     } catch (error) {
-      console.error(`[OneDrive] Delete folder failed for ${relativePath}:`, error);
+      console.error(`[OneDrive WebDAV] Delete folder failed for ${relativePath}:`, error);
       throw new Error(`Failed to delete folder from OneDrive: ${error}`);
     }
   }
 
   /**
-   * 递归删除文件夹及其内容
+   * 递归删除文件夹
    */
   async deleteFolderRecursive(relativePath: string): Promise<void> {
     try {
-      const path = this.normalizePath(relativePath);
-      const endpoint = `${this.getDriveDrive()}/root:/${encodeURIComponent(path)}`;
+      const remotePath = this.getRemotePath(relativePath);
 
-      // 直接删除，OneDrive 会递归删除所有内容
-      await this.client.api(endpoint).delete();
+      // 使用 deleteFile 删除文件夹（OneDrive 会递归删除）
+      await this.client.deleteFile(remotePath);
 
-      console.log(`[OneDrive] Folder recursively deleted: ${relativePath}`);
+      console.log(`[OneDrive WebDAV] Folder recursively deleted: ${relativePath}`);
     } catch (error) {
-      console.error(`[OneDrive] Recursive delete failed for ${relativePath}:`, error);
+      console.error(`[OneDrive WebDAV] Recursive delete failed for ${relativePath}:`, error);
       throw new Error(`Failed to recursively delete folder: ${error}`);
     }
   }
@@ -338,19 +206,14 @@ class OneDriveClient {
    */
   async renameFolder(oldPath: string, newPath: string): Promise<void> {
     try {
-      const oldNormalized = this.normalizePath(oldPath);
-      const newNormalized = this.normalizePath(newPath);
+      const oldRemote = this.getRemotePath(oldPath);
+      const newRemote = this.getRemotePath(newPath);
 
-      const endpoint = `${this.getDriveEndpoint()}/root:/${encodeURIComponent(oldNormalized)}`;
-      const newName = newNormalized.split('/').pop() || 'folder';
+      await this.client.moveFile(oldRemote, newRemote);
 
-      await this.client.api(endpoint).patch({
-        name: newName,
-      });
-
-      console.log(`[OneDrive] Folder renamed: ${oldPath} -> ${newPath}`);
+      console.log(`[OneDrive WebDAV] Folder renamed: ${oldPath} -> ${newPath}`);
     } catch (error) {
-      console.error(`[OneDrive] Rename failed for ${oldPath}:`, error);
+      console.error(`[OneDrive WebDAV] Rename failed for ${oldPath}:`, error);
       throw new Error(`Failed to rename folder in OneDrive: ${error}`);
     }
   }
@@ -360,78 +223,77 @@ class OneDriveClient {
    */
   async getFileDownloadUrl(relativePath: string): Promise<string> {
     try {
-      const path = this.normalizePath(relativePath);
-      const endpoint = `${this.getDriveEndpoint()}/root:/${encodeURIComponent(path)}`;
+      const remotePath = this.getRemotePath(relativePath);
+      const file = await this.client.stat(remotePath);
 
-      const response = await this.client.api(endpoint).get();
-
-      return response['@microsoft.graph.downloadUrl'] || response.webUrl || '';
+      // 生成共享 URL
+      const filename = relativePath.split('/').pop() || 'file';
+      return this.generateShareUrl(filename);
     } catch (error) {
-      console.error(`[OneDrive] Get download URL failed for ${relativePath}:`, error);
+      console.error(`[OneDrive WebDAV] Get download URL failed for ${relativePath}:`, error);
       throw new Error(`Failed to get download URL: ${error}`);
     }
   }
 
   /**
-   * 确保文件夹存在（递归创建）
+   * 确保目录存在
    */
-  private async ensureFolderExists(relativePath: string): Promise<void> {
-    const path = this.normalizePath(relativePath);
-    const parts = path.split('/');
-
-    for (let i = 0; i < parts.length; i++) {
-      const currentPath = parts.slice(0, i + 1).join('/');
-
-      try {
-        // 尝试创建文件夹（如果已存在会忽略错误）
-        await this.createFolder(currentPath);
-      } catch (error: any) {
-        // 如果文件夹已存在，忽略错误
-        if (!error.message?.includes('already exists')) {
-          throw error;
-        }
+  private async ensureDirectoryExists(directory: string): Promise<void> {
+    try {
+      const exists = await this.client.exists(directory);
+      if (!exists) {
+        await this.client.createDirectory(directory);
       }
+    } catch (error) {
+      // 忽略已存在的错误
+      console.debug(`[OneDrive WebDAV] Directory check: ${directory}`);
     }
   }
 
   /**
-   * 修复 typo
+   * 生成文件 ID（使用文件路径的哈希）
    */
-  private getDriveDrive(): string {
-    return this.getDriveEndpoint();
+  private generateId(file: any): string {
+    return Buffer.from(file.filename || file.href).toString('base64').substring(0, 16);
+  }
+
+  /**
+   * 生成 OneDrive 共享 URL
+   */
+  private generateShareUrl(filename: string): string {
+    // 返回 OneDrive Web 界面链接
+    return `https://onedrive.live.com/?authkey=%s&cid=${process.env.ONEDRIVE_CID || ''}&id=${encodeURIComponent(filename)}`;
   }
 }
 
 // ==================== 单例客户端 ====================
 
-let onedriveClient: OneDriveClient | null = null;
+let webdavClient: OneDriveWebDAVClient | null = null;
 
-function getOneDriveConfig(): OneDriveConfig {
-  const clientId = process.env.ONEDRIVE_CLIENT_ID;
-  const clientSecret = process.env.ONEDRIVE_CLIENT_SECRET;
-  const tenantId = process.env.ONEDRIVE_TENANT_ID;
-  const driveId = process.env.ONEDRIVE_DRIVE_ID;
+function getWebDAVConfig(): OneDriveConfig {
+  const username = process.env.ONEDRIVE_USERNAME;
+  const password = process.env.ONEDRIVE_PASSWORD;
+  const webdavBase = process.env.ONEDRIVE_WEBDAV_BASE;
 
-  if (!clientId || !clientSecret || !tenantId) {
+  if (!username || !password) {
     throw new Error(
-      'OneDrive credentials missing: set ONEDRIVE_CLIENT_ID, ONEDRIVE_CLIENT_SECRET, and ONEDRIVE_TENANT_ID'
+      'OneDrive credentials missing: set ONEDRIVE_USERNAME (email) and ONEDRIVE_PASSWORD (app password)'
     );
   }
 
   return {
-    clientId,
-    clientSecret,
-    tenantId,
-    driveId,
+    username,
+    password,
+    webdavBase,
   };
 }
 
-function getClient(): OneDriveClient {
-  if (!onedriveClient) {
-    const config = getOneDriveConfig();
-    onedriveClient = new OneDriveClient(config);
+function getClient(): OneDriveWebDAVClient {
+  if (!webdavClient) {
+    const config = getWebDAVConfig();
+    webdavClient = new OneDriveWebDAVClient(config);
   }
-  return onedriveClient;
+  return webdavClient;
 }
 
 // ==================== 导出的 API 函数 ====================
@@ -446,17 +308,11 @@ export async function storagePut(
   onProgress?: (progress: number) => void
 ): Promise<{ url: string; id: string }> {
   const client = getClient();
-
-  // 如果文件大于 4MB，使用大文件上传
-  if (content.length > 4 * 1024 * 1024) {
-    return client.uploadLargeFile(relKey, content, mimeType, onProgress);
-  }
-
   return client.uploadFile(relKey, content, mimeType);
 }
 
 /**
- * 从 OneDrive 下载文件
+ * 从 OneDrive 获取文件信息
  */
 export async function storageGet(relKey: string): Promise<{ key: string; url: string }> {
   const client = getClient();
@@ -518,7 +374,7 @@ export async function storageDeleteFolderRecursive(relKey: string): Promise<void
 }
 
 /**
- * 获取文件内容（Buffer）
+ * 下载文件内容
  */
 export async function storageDownloadFile(relKey: string): Promise<Buffer> {
   const client = getClient();
