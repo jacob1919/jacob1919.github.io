@@ -105,3 +105,16 @@ temp/
 *.db
 *.sqlite
 *.sqlite3
+
+# User uploaded files
+uploads/
+
+# Beads tracking (optional - comment out if you want to track)
+# .beads/
+
+# Drizzle meta snapshots (auto-generated)
+drizzle/meta/*.json
+
+# Temporary/error files
+*nul
+nul
