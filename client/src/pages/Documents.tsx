@@ -92,9 +92,11 @@ import {
   Save,
   ChevronLeft,
   ChevronRight,
+  ChevronDown,
   Eye,
   EyeOff,
   FolderOpen,
+  Folder,
   Link2,
   Code,
   Bold,
@@ -113,6 +115,7 @@ import {
   Upload,
   XCircle,
   Image as ImageIcon,
+  Pencil,
 } from 'lucide-react';
 
 // 文档类型定义
@@ -124,6 +127,7 @@ type Document = {
   mimeType: string;
   fileSize: number;
   description?: string;
+  folderId?: number | null;
   createdAt: Date;
   article?: {
     id: number;
@@ -132,6 +136,18 @@ type Document = {
     published: string;
     excerpt: string | null;
     readTime: number;
+    tags: string | null;
+    content?: string;
+  };
+  review?: {
+    id: number;
+    title: string;
+    slug: string;
+    published: string;
+    category: string;
+    rating: number | null;
+    year: number | null;
+    coverImage: string | null;
     tags: string | null;
     content?: string;
   };
@@ -179,6 +195,17 @@ export default function Documents() {
   const [mottoDialogOpen, setMottoDialogOpen] = useState(false);
   const [mottoValue, setMottoValue] = useState('');
 
+  // 新建文档对话框状态
+  const [newDocDialogOpen, setNewDocDialogOpen] = useState(false);
+  const [newDocTitle, setNewDocTitle] = useState('');
+  const [publishType, setPublishType] = useState<'blog' | 'review'>('blog');
+  const [reviewCategory, setReviewCategory] = useState<'books' | 'movies' | 'music' | 'games'>('books');
+
+  // 文件夹状态
+  const [folders, setFolders] = useState<Array<{ id: number; name: string; createdAt: Date }>>([]);
+  const [selectedFolderId, setSelectedFolderId] = useState<number | null>(null);
+  const [expandedFolders, setExpandedFolders] = useState<Set<number>>(new Set());
+
   // 图片上传 ref
   const imageInputRef = useRef<HTMLInputElement>(null);
 
@@ -212,13 +239,23 @@ export default function Documents() {
 
   // API 调用
   const { data: documentsData, isLoading: isLoadingDocs, refetch } = trpc.files.getDocuments.useQuery();
+  const { data: foldersData, refetch: refetchFolders } = trpc.files.getFolders.useQuery();
   const updateDocMutation = trpc.files.updateDocument.useMutation();
+  const updateReviewMutation = trpc.files.updateReviewDocument.useMutation();
   const renameFileMutation = trpc.files.renameFile.useMutation();
   const createDocMutation = trpc.files.createDocument.useMutation();
   const uploadMutation = trpc.files.upload.useMutation();
   const uploadImageMutation = trpc.files.uploadImage.useMutation();
   const deleteMutation = trpc.files.delete.useMutation();
   const togglePublishMutation = trpc.files.togglePublish.useMutation();
+  const toggleReviewPublishMutation = trpc.files.toggleReviewPublish.useMutation();
+
+  // 文件夹 API
+  const createFolderMutation = trpc.files.createFolder.useMutation();
+  const renameFolderMutation = trpc.files.renameFolder.useMutation();
+  const deleteFolderMutation = trpc.files.deleteFolder.useMutation();
+  const moveFileMutation = trpc.files.moveFile.useMutation();
+  const getFilesInFolderQuery = trpc.files.getFilesInFolder;
 
   // 更新本地文档列表
   useEffect(() => {
@@ -227,10 +264,21 @@ export default function Documents() {
     }
   }, [documentsData]);
 
+  // 更新本地文件夹列表
+  useEffect(() => {
+    if (foldersData) {
+      setFolders(foldersData);
+    }
+  }, [foldersData]);
+
   // 过滤文档
   const filteredDocs = documents.filter(doc => {
-    const title = doc.article?.title || doc.fileName;
-    return title.toLowerCase().includes(searchQuery.toLowerCase());
+    // Get title from either review or article
+    const title = doc.review?.title || doc.article?.title || doc.fileName;
+    const matchesSearch = title.toLowerCase().includes(searchQuery.toLowerCase());
+    // Filter by folder
+    const matchesFolder = selectedFolderId === null || doc.folderId === selectedFolderId;
+    return matchesSearch && matchesFolder;
   });
 
   // 解析标签
@@ -300,13 +348,15 @@ export default function Documents() {
   // 选择文档
   const selectDocument = useCallback(async (doc: Document) => {
     setSelectedDoc(doc);
-    if (doc.article?.content !== undefined) {
-      setContent(doc.article.content);
+    // 优先使用 review 的内容，如果没有则使用 article 的内容
+    const contentToUse = doc.review?.content ?? doc.article?.content;
+    if (contentToUse !== undefined) {
+      setContent(contentToUse);
     } else {
       setContent('');
     }
     // 加载标签
-    const tags = parseTags(doc.article?.tags || null);
+    const tags = parseTags(doc.review?.tags || doc.article?.tags || null);
     setCurrentTags(tags);
     setTagsValue(tags.join(', '));
   }, []);
@@ -319,7 +369,7 @@ export default function Documents() {
 
   // 保存标签
   const saveTags = async () => {
-    if (!selectedDoc?.article) return;
+    if (!selectedDoc) return;
 
     try {
       const tagsArray = tagsValue
@@ -327,10 +377,18 @@ export default function Documents() {
         .map(t => t.trim())
         .filter(t => t.length > 0);
 
-      await updateDocMutation.mutateAsync({
-        articleId: selectedDoc.article.id,
-        tags: JSON.stringify(tagsArray),
-      });
+      // 如果是 review，使用 updateReviewMutation
+      if (selectedDoc.review) {
+        await updateReviewMutation.mutateAsync({
+          reviewId: selectedDoc.review.id,
+          tags: JSON.stringify(tagsArray),
+        });
+      } else if (selectedDoc.article) {
+        await updateDocMutation.mutateAsync({
+          articleId: selectedDoc.article.id,
+          tags: JSON.stringify(tagsArray),
+        });
+      }
       toast.success('标签保存成功');
       setCurrentTags(tagsArray);
       setTagsDialogOpen(false);
@@ -345,7 +403,9 @@ export default function Documents() {
   const openRenameDialog = (doc: Document, e: React.MouseEvent) => {
     e.stopPropagation();
     setDocToRename(doc);
-    setRenameValue(doc.article?.title || doc.fileName.replace('.md', ''));
+    // Get title from either review or article
+    const title = doc.review?.title || doc.article?.title || doc.fileName.replace('.md', '');
+    setRenameValue(title);
     setRenameDialogOpen(true);
   };
 
@@ -371,17 +431,35 @@ export default function Documents() {
     }
   };
 
-  // 创建新文档
-  const createNewDoc = async () => {
-    const title = prompt('请输入文档标题：', '未命名文档');
-    if (!title || !title.trim()) return;
+  // 创建新文档 - 打开对话框
+  const createNewDoc = () => {
+    setNewDocTitle('未命名文档');
+    setPublishType('blog');
+    setReviewCategory('books');
+    setNewDocDialogOpen(true);
+  };
+
+  // 执行创建文档
+  const executeCreateDoc = async () => {
+    if (!newDocTitle.trim()) {
+      toast.error('请输入文档标题');
+      return;
+    }
 
     try {
-      await createDocMutation.mutateAsync({
-        title: title.trim(),
+      const result = await createDocMutation.mutateAsync({
+        title: newDocTitle.trim(),
         content: '', // 空内容
+        publishType,
+        category: publishType === 'review' ? reviewCategory : undefined,
       });
-      toast.success('文档创建成功');
+
+      if (publishType === 'review' && 'review' in result) {
+        toast.success('Review 创建成功');
+      } else {
+        toast.success('文档创建成功');
+      }
+      setNewDocDialogOpen(false);
       refetch();
     } catch (error) {
       toast.error('创建失败');
@@ -392,6 +470,81 @@ export default function Documents() {
   // 上传本地文档
   const uploadLocalDoc = () => {
     fileInputRef.current?.click();
+  };
+
+  // 文件夹管理函数
+  const createNewFolder = async () => {
+    const folderName = prompt('请输入文件夹名称:');
+    if (!folderName || !folderName.trim()) return;
+
+    try {
+      await createFolderMutation.mutateAsync({ name: folderName.trim() });
+      toast.success('文件夹创建成功');
+      refetchFolders();
+    } catch (error) {
+      toast.error('创建失败');
+      console.error(error);
+    }
+  };
+
+  const renameFolderHandler = async (folderId: number, currentName: string) => {
+    const newName = prompt('请输入新的文件夹名称:', currentName);
+    if (!newName || !newName.trim()) return;
+
+    try {
+      await renameFolderMutation.mutateAsync({ folderId, name: newName.trim() });
+      toast.success('文件夹重命名成功');
+      refetchFolders();
+    } catch (error) {
+      toast.error('重命名失败');
+      console.error(error);
+    }
+  };
+
+  const deleteFolderHandler = async (folderId: number) => {
+    if (!confirm('确定要删除这个文件夹吗？文件夹中的文件将移到根目录。')) return;
+
+    try {
+      await deleteFolderMutation.mutateAsync({ folderId });
+      toast.success('文件夹删除成功');
+      if (selectedFolderId === folderId) {
+        setSelectedFolderId(null);
+      }
+      refetchFolders();
+      refetch();
+    } catch (error) {
+      toast.error('删除失败');
+      console.error(error);
+    }
+  };
+
+  const toggleFolderExpand = (folderId: number) => {
+    setExpandedFolders(prev => {
+      const newSet = new Set(prev);
+      if (newSet.has(folderId)) {
+        newSet.delete(folderId);
+      } else {
+        newSet.add(folderId);
+      }
+      return newSet;
+    });
+  };
+
+  const selectFolder = (folderId: number | null) => {
+    setSelectedFolderId(folderId);
+    setSelectedDoc(null);
+    setContent('');
+  };
+
+  const moveFileToFolderHandler = async (fileId: number, folderId: number | null) => {
+    try {
+      await moveFileMutation.mutateAsync({ fileId, folderId });
+      toast.success('文件移动成功');
+      refetch();
+    } catch (error) {
+      toast.error('移动失败');
+      console.error(error);
+    }
   };
 
   // 处理文件上传
@@ -427,15 +580,25 @@ export default function Documents() {
 
   // 保存文档
   const saveDocument = async () => {
-    if (!selectedDoc?.article) return;
+    if (!selectedDoc) return;
 
     setIsSaving(true);
     try {
-      await updateDocMutation.mutateAsync({
-        articleId: selectedDoc.article.id,
-        content,
-      });
-      toast.success('保存成功');
+      // 如果是 review，使用 updateReviewMutation
+      if (selectedDoc.review) {
+        await updateReviewMutation.mutateAsync({
+          reviewId: selectedDoc.review.id,
+          content,
+        });
+        toast.success('Review 保存成功');
+      } else if (selectedDoc.article) {
+        // 否则使用 updateDocMutation
+        await updateDocMutation.mutateAsync({
+          articleId: selectedDoc.article.id,
+          content,
+        });
+        toast.success('保存成功');
+      }
       refetch();
     } catch (error) {
       toast.error('保存失败');
@@ -468,6 +631,19 @@ export default function Documents() {
   // 从博客撤回（设为草稿）
   const unpublishFromBlog = async (doc: Document, e: React.MouseEvent) => {
     e.stopPropagation();
+    // Handle review
+    if (doc.review && doc.review.published === 'published') {
+      try {
+        await toggleReviewPublishMutation.mutateAsync({ reviewId: doc.review.id });
+        toast.success('已从 About 撤回');
+        refetch();
+      } catch (error) {
+        toast.error('操作失败');
+        console.error(error);
+      }
+      return;
+    }
+    // Handle article
     if (!doc.article || doc.article.published !== 'published') return;
 
     try {
@@ -483,6 +659,19 @@ export default function Documents() {
   // 发布到博客
   const publishToBlog = async (doc: Document, e: React.MouseEvent) => {
     e.stopPropagation();
+    // Handle review
+    if (doc.review && doc.review.published !== 'published') {
+      try {
+        await toggleReviewPublishMutation.mutateAsync({ reviewId: doc.review.id });
+        toast.success('已发布到 About');
+        refetch();
+      } catch (error) {
+        toast.error('操作失败');
+        console.error(error);
+      }
+      return;
+    }
+    // Handle article
     if (!doc.article || doc.article.published === 'published') return;
 
     try {
@@ -498,6 +687,12 @@ export default function Documents() {
   // 查看预览
   const viewPreview = (doc: Document, e: React.MouseEvent) => {
     e.stopPropagation();
+    // Handle review
+    if (doc.review?.slug && doc.review.category) {
+      window.open(`/about/${doc.review.category}/${doc.review.slug}`, '_blank');
+      return;
+    }
+    // Handle article
     if (doc.article?.slug) {
       window.open(`/article/${doc.article.slug}`, '_blank');
     } else {
@@ -509,12 +704,14 @@ export default function Documents() {
   const downloadDocument = async (doc: Document, e: React.MouseEvent) => {
     e.stopPropagation();
     try {
-      const docContent = doc.article?.content || '# ' + (doc.article?.title || doc.fileName);
+      // Get content from either review or article
+      const docContent = doc.review?.content || doc.article?.content || '# ' + (doc.review?.title || doc.article?.title || doc.fileName);
+      const title = doc.review?.title || doc.article?.title || doc.fileName;
       const blob = new Blob([docContent], { type: 'text/markdown' });
       const url = window.URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = (doc.article?.title || doc.fileName) + '.md';
+      a.download = title + '.md';
       document.body.appendChild(a);
       a.click();
       window.URL.revokeObjectURL(url);
@@ -791,6 +988,89 @@ export default function Documents() {
                   className="w-full bg-retro-dark border-2 border-retro-green text-retro-green pl-9 placeholder-retro-green/50 font-mono text-sm"
                 />
               </div>
+            </div>
+
+            {/* 文件夹列表 */}
+            <div className="border-b border-retro-green/30">
+              {/* 根文件夹（所有文件） */}
+              <div
+                onClick={() => selectFolder(null)}
+                className={`flex items-center gap-2 px-3 py-2 cursor-pointer transition-colors ${
+                  selectedFolderId === null
+                    ? 'bg-retro-green/20 text-retro-green'
+                    : 'text-retro-green/70 hover:bg-retro-green/5 hover:text-retro-green'
+                }`}
+              >
+                <FolderOpen size={16} />
+                <span className="font-mono text-sm flex-1">所有文件</span>
+                <span className="text-xs opacity-60">{documents.length}</span>
+              </div>
+
+              {/* 用户创建的文件夹 */}
+              {folders.map((folder) => (
+                <div key={folder.id} className="group">
+                  <div
+                    onClick={() => {
+                      selectFolder(folder.id);
+                      if (!expandedFolders.has(folder.id)) {
+                        toggleFolderExpand(folder.id);
+                      }
+                    }}
+                    className={`flex items-center gap-2 px-3 py-2 cursor-pointer transition-colors ${
+                      selectedFolderId === folder.id
+                        ? 'bg-retro-green/20 text-retro-green'
+                        : 'text-retro-green/70 hover:bg-retro-green/5 hover:text-retro-green'
+                    }`}
+                  >
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        toggleFolderExpand(folder.id);
+                      }}
+                      className="flex-shrink-0"
+                    >
+                      {expandedFolders.has(folder.id) ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+                    </button>
+                    <Folder size={16} className="flex-shrink-0" />
+                    <span className="font-mono text-sm flex-1 truncate">{folder.name}</span>
+                    <span className="text-xs opacity-60">
+                      {documents.filter(d => d.folderId === folder.id).length}
+                    </span>
+                    {/* 文件夹操作按钮 */}
+                    <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100">
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          renameFolderHandler(folder.id, folder.name);
+                        }}
+                        className="p-1 hover:text-retro-cyan transition"
+                        title="重命名文件夹"
+                      >
+                        <Pencil size={12} />
+                      </button>
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          deleteFolderHandler(folder.id);
+                        }}
+                        className="p-1 hover:text-red-400 transition"
+                        title="删除文件夹"
+                      >
+                        <Trash2 size={12} />
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              ))}
+
+              {/* 创建文件夹按钮 */}
+              <button
+                onClick={createNewFolder}
+                className="w-full flex items-center gap-2 px-3 py-2 text-retro-green/50 hover:text-retro-green hover:bg-retro-green/5 transition-colors font-mono text-sm"
+              >
+                <Plus size={14} />
+                <span>新建文件夹</span>
+              </button>
             </div>
 
             {/* 文档列表 */}
@@ -1226,6 +1506,110 @@ export default function Documents() {
               className="px-4 py-2 bg-retro-green text-retro-dark rounded hover:bg-retro-green/80 transition font-mono text-sm"
             >
               保存
+            </button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* 新建文档对话框 */}
+      <Dialog open={newDocDialogOpen} onOpenChange={setNewDocDialogOpen}>
+        <DialogContent className="bg-retro-dark border-2 border-retro-green text-retro-green max-w-md">
+          <DialogHeader>
+            <DialogTitle className="text-retro-green font-mono flex items-center gap-2">
+              <FileText size={18} />
+              新建文档
+            </DialogTitle>
+            <DialogDescription className="text-retro-green/70">
+              选择文档类型并输入标题
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="space-y-4">
+            {/* 标题输入 */}
+            <Input
+              value={newDocTitle}
+              onChange={(e) => setNewDocTitle(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  executeCreateDoc();
+                } else if (e.key === 'Escape') {
+                  setNewDocDialogOpen(false);
+                }
+              }}
+              placeholder="输入文档标题..."
+              className="bg-retro-dark border-2 border-retro-green text-retro-green font-mono"
+              autoFocus
+            />
+
+            {/* 发布类型选择 */}
+            <div className="space-y-2">
+              <label className="text-sm text-retro-green-light">发布类型</label>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  onClick={() => setPublishType('blog')}
+                  className={`px-3 py-2 border-2 rounded font-mono text-sm transition ${
+                    publishType === 'blog'
+                      ? 'bg-retro-green text-retro-dark border-retro-green'
+                      : 'bg-green-900 text-retro-green-light border-green-900 hover:border-retro-green'
+                  }`}
+                >
+                  Blog 文章
+                </button>
+                <button
+                  onClick={() => setPublishType('review')}
+                  className={`px-3 py-2 border-2 rounded font-mono text-sm transition ${
+                    publishType === 'review'
+                      ? 'bg-retro-green text-retro-dark border-retro-green'
+                      : 'bg-green-900 text-retro-green-light border-green-900 hover:border-retro-green'
+                  }`}
+                >
+                  Review
+                </button>
+              </div>
+            </div>
+
+            {/* Review 类别选择 */}
+            {publishType === 'review' && (
+              <div className="space-y-2">
+                <label className="text-sm text-retro-green-light">Review 类别</label>
+                <div className="grid grid-cols-2 gap-2">
+                  {[
+                    { id: 'books', label: '文字', icon: '📚' },
+                    { id: 'movies', label: '视频', icon: '🎬' },
+                    { id: 'music', label: '音乐', icon: '🎵' },
+                    { id: 'games', label: '游戏', icon: '🎮' },
+                  ].map((cat) => (
+                    <button
+                      key={cat.id}
+                      onClick={() => setReviewCategory(cat.id as any)}
+                      className={`px-3 py-2 border-2 rounded font-mono text-sm transition flex items-center gap-2 ${
+                        reviewCategory === cat.id
+                          ? 'bg-retro-green text-retro-dark border-retro-green'
+                          : 'bg-green-900 text-retro-green-light border-green-900 hover:border-retro-green'
+                      }`}
+                    >
+                      <span>{cat.icon}</span>
+                      <span>{cat.label}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+
+          <DialogFooter>
+            <button
+              onClick={() => setNewDocDialogOpen(false)}
+              className="px-4 py-2 border-2 border-retro-green text-retro-green rounded hover:bg-retro-green/10 transition font-mono text-sm"
+            >
+              取消
+            </button>
+            <button
+              onClick={executeCreateDoc}
+              className="px-4 py-2 bg-retro-green text-retro-dark rounded hover:bg-retro-green/80 transition font-mono text-sm"
+            >
+              创建
             </button>
           </DialogFooter>
         </DialogContent>

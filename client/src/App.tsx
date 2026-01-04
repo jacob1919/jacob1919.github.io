@@ -25,6 +25,9 @@ import Documents from "./pages/Documents";
 import DbArticleDetail from "./pages/DbArticleDetail";
 import ArticleManager from "./pages/ArticleManager";
 import ArticleEditor from "./pages/ArticleEditor";
+import About from "./pages/About";
+import AboutCategory from "./pages/AboutCategory";
+import AboutReviewDetail from "./pages/AboutReviewDetail";
 
 function Router() {
   // make sure to consider if you need authentication for certain routes
@@ -33,10 +36,14 @@ function Router() {
       <Route path={"/"} component={Home} />
       <Route path={"/blog"} component={Tags} />
       <Route path={"/blog/:id"} component={ArticleDetail} />
+      <Route path={"/tags"} component={Tags} />
       <Route path={"/search"} component={Search} />
       <Route path={"/documents"} component={Documents} />
       <Route path={"/files"} component={Files} />
       <Route path={"/article/:slug"} component={DbArticleDetail} />
+      <Route path={"/about"} component={About} />
+      <Route path={"/about/:category"} component={AboutCategory} />
+      <Route path={"/about/:category/:slug"} component={AboutReviewDetail} />
       <Route path={"/manage"} component={ArticleManager} />
       <Route path={"/editor"} component={ArticleEditor} />
       <Route path={"/editor/:id"} component={ArticleEditor} />
