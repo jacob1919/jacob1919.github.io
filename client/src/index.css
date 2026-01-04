@@ -116,8 +116,8 @@
   
   body {
     @apply bg-background text-foreground;
-    font-family: 'VT323', 'Courier New', monospace;
-    background-image: 
+    font-family: 'Maple Mono', 'VT323', 'Courier New', monospace;
+    background-image:
       repeating-linear-gradient(
         0deg,
         rgba(0, 255, 65, 0.02) 0px,
@@ -127,11 +127,11 @@
       );
     background-size: 100% 2px;
   }
-  
+
   h1, h2, h3, h4, h5, h6 {
-    font-family: 'Press Start 2P', cursive;
+    font-family: 'Maple Mono', 'VT323', 'Courier New', monospace;
     letter-spacing: 0.05em;
-    font-weight: 700;
+    font-weight: 600;
   }
 
   h1 {
@@ -221,25 +221,25 @@
   /* Retro Button Styles */
   .btn-retro {
     @apply px-6 py-3 font-bold text-retro-dark bg-retro-green border-2 border-retro-green;
-    font-family: 'VT323', monospace;
+    font-family: 'Maple Mono', 'VT323', monospace;
     letter-spacing: 0.05em;
     transition: all 0.1s ease;
   }
-  
+
   .btn-retro:hover {
     @apply bg-retro-green-light border-retro-green-light;
     transform: translate(-2px, -2px);
     box-shadow: 2px 2px 0 var(--retro-green-dark);
   }
-  
+
   .btn-retro:active {
     transform: translate(0, 0);
     box-shadow: 0 0 0 var(--retro-green-dark);
   }
-  
+
   .btn-retro-outline {
     @apply px-6 py-3 font-bold text-retro-green bg-transparent border-2 border-retro-green;
-    font-family: 'VT323', monospace;
+    font-family: 'Maple Mono', 'VT323', monospace;
     letter-spacing: 0.05em;
     transition: all 0.1s ease;
   }
@@ -363,9 +363,9 @@
 .retro-markdown h4,
 .retro-markdown h5,
 .retro-markdown h6 {
-  font-family: 'Press Start 2P', cursive;
+  font-family: 'Maple Mono', 'Press Start 2P', cursive;
   letter-spacing: 0.05em;
-  font-weight: 700;
+  font-weight: 600;
   margin-top: 1.5em;
   margin-bottom: 0.75em;
   line-height: 1.3;
