@@ -233,6 +233,28 @@ export async function storageMoveFile(oldKey: string, newKey: string): Promise<v
   throw new Error("File moving not supported in production mode yet");
 }
 
+// 删除单个文件
+export async function storageDeleteFile(relKey: string): Promise<void> {
+  const key = normalizeKey(relKey);
+
+  if (isDevMode()) {
+    await ensureUploadDir();
+    const uploadDir = getLocalUploadDir();
+    const filePath = path.join(uploadDir, key);
+
+    try {
+      await fs.unlink(filePath);
+      console.log(`[DevStorage] File deleted: ${filePath}`);
+    } catch (error) {
+      // 文件可能不存在，忽略错误
+      console.warn(`[DevStorage] File deletion warning: ${error}`);
+    }
+    return;
+  }
+
+  throw new Error("File deletion not supported in production mode yet");
+}
+
 // 递归删除文件夹中的所有文件
 export async function storageDeleteFolderRecursive(relKey: string): Promise<void> {
   const key = normalizeKey(relKey);

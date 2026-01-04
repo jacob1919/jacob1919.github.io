@@ -2,7 +2,7 @@ import { eq, desc, isNull, and } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/mysql2";
 import { InsertUser, users, files, InsertFile, File, articles, InsertArticle, Article, reviews, InsertReview, Review, folders, InsertFolder, Folder } from "../drizzle/schema";
 import { ENV } from './_core/env';
-import { storageCreateFolder, storageDeleteFolder, storageRenameFolder } from "./storage";
+import { storageCreateFolder, storageDeleteFolder, storageRenameFolder, storageMoveFile, storageDeleteFile } from "./storage";
 
 let _db: ReturnType<typeof drizzle> | null = null;
 
@@ -364,4 +364,95 @@ export async function getUserReviews(userId: number): Promise<Review[]> {
     return [];
   }
   return db.select().from(reviews).where(eq(reviews.userId, userId)).orderBy(desc(reviews.createdAt));
+}
+
+// ============ 文件夹树和面包屑功能 ============
+
+// 获取文件夹的面包屑路径（从根到当前文件夹）
+export async function getFolderBreadcrumb(folderId: number): Promise<Array<{ id: number; name: string }>> {
+  const db = await getDb();
+  if (!db) {
+    return [];
+  }
+
+  const breadcrumb: Array<{ id: number; name: string }> = [];
+  let currentFolderId: number | null = folderId;
+
+  while (currentFolderId !== null) {
+    const folder = await getFolderById(currentFolderId);
+    if (!folder) break;
+
+    breadcrumb.unshift({ id: folder.id, name: folder.name });
+    currentFolderId = folder.parentId;
+  }
+
+  return breadcrumb;
+}
+
+// 获取指定文件夹的直接子文件夹
+export async function getSubfolders(parentId: number | null, userId: number): Promise<Folder[]> {
+  const db = await getDb();
+  if (!db) {
+    return [];
+  }
+
+  if (parentId === null) {
+    // 获取顶级文件夹
+    return db.select()
+      .from(folders)
+      .where(and(eq(folders.userId, userId), isNull(folders.parentId)))
+      .orderBy(desc(folders.createdAt));
+  } else {
+    // 获取指定文件夹的子文件夹
+    return db.select()
+      .from(folders)
+      .where(and(eq(folders.userId, userId), eq(folders.parentId, parentId)))
+      .orderBy(desc(folders.createdAt));
+  }
+}
+
+// 递归获取文件夹树结构
+export async function getFolderTree(userId: number, parentId: number | null = null): Promise<Array<Folder & { children?: any[] }>> {
+  const db = await getDb();
+  if (!db) {
+    return [];
+  }
+
+  const parentFolders = await getSubfolders(parentId, userId);
+
+  const tree = await Promise.all(
+    parentFolders.map(async (folder) => {
+      const children = await getFolderTree(userId, folder.id);
+      return {
+        ...folder,
+        children: children.length > 0 ? children : undefined,
+      };
+    })
+  );
+
+  return tree;
+}
+
+// 递归删除文件夹及其所有子文件夹和文件
+export async function deleteFolderRecursive(folderId: number, userId: number): Promise<void> {
+  const db = await getDb();
+  if (!db) {
+    throw new Error("Database not available");
+  }
+
+  // 递归删除所有子文件夹
+  const subfolders = await getSubfolders(folderId, userId);
+  for (const subfolder of subfolders) {
+    await deleteFolderRecursive(subfolder.id, userId);
+  }
+
+  // 删除该文件夹下的所有文件
+  const folderFiles = await getUserFiles(userId, folderId);
+  for (const file of folderFiles) {
+    await storageDeleteFile(file.fileKey);
+  }
+  await db.delete(files).where(eq(files.folderId, folderId));
+
+  // 删除文件夹本身
+  await db.delete(folders).where(eq(folders.id, folderId));
 }

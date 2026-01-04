@@ -11,7 +11,7 @@ import { getSessionCookieOptions } from "./_core/cookies";
 import { systemRouter } from "./_core/systemRouter";
 import { publicProcedure, router, protectedProcedure } from "./_core/trpc";
 import { z } from "zod";
-import { createFile, getUserFiles, deleteFile, updateFile, createArticle, getAllArticles, getArticleBySlug, updateArticle, deleteArticle, getUserArticles, createReview, getAllReviews, getReviewsByCategory, getReviewBySlug, updateReview, deleteReview, getUserReviews, createFolder, getUserFolders, updateFolder, deleteFolder, moveFileToFolder } from "./db";
+import { createFile, getUserFiles, deleteFile, updateFile, createArticle, getAllArticles, getArticleBySlug, updateArticle, deleteArticle, getUserArticles, createReview, getAllReviews, getReviewsByCategory, getReviewBySlug, updateReview, deleteReview, getUserReviews, createFolder, getUserFolders, updateFolder, deleteFolder, moveFileToFolder, getFolderTree, getFolderBreadcrumb, getSubfolders } from "./db";
 import type { InsertReview } from "../drizzle/schema";
 import { storagePut } from "./storage";
 
@@ -563,6 +563,27 @@ published: false
         folderId: z.number().nullable(),
       }))
       .query(({ ctx, input }) => getUserFiles(ctx.user.id, input.folderId)),
+
+    // 获取文件夹树（用于树形显示）
+    getFolderTree: protectedProcedure
+      .input(z.object({
+        parentId: z.number().nullable().optional(),
+      }))
+      .query(({ ctx, input }) => getFolderTree(ctx.user.id, input.parentId ?? null)),
+
+    // 获取文件夹面包屑（用于导航）
+    getFolderBreadcrumb: protectedProcedure
+      .input(z.object({
+        folderId: z.number(),
+      }))
+      .query(({ ctx, input }) => getFolderBreadcrumb(input.folderId)),
+
+    // 获取子文件夹列表
+    getSubfolders: protectedProcedure
+      .input(z.object({
+        parentId: z.number().nullable(),
+      }))
+      .query(({ ctx, input }) => getSubfolders(input.parentId, ctx.user.id)),
   }),
 
   articles: router({
