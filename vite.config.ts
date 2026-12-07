@@ -125,7 +125,7 @@ function githubPagesSpaPlugin(): Plugin {
         var base = ${JSON.stringify(base)};
         var l = window.location;
         var path = l.pathname;
-        if (base !== "/" && path.indexOf(base) === 0) {
+        if (base !== "/" && path.toLowerCase().indexOf(base.toLowerCase()) === 0) {
           path = "/" + path.slice(base.length);
         }
         if (!path.startsWith("/")) path = "/" + path;
