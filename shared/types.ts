@@ -1,10 +1,87 @@
 /**
  * INPUT: 无
- * OUTPUT: 博客文章、书影音游测评与站点配置共享类型
- * POS: 前后端与构建期内容引擎的共享类型定义中心
+ * OUTPUT: 可扩展的博客文章、精神世界测评、分类与主题/字体配置共享类型
+ * POS: 构建期与前端共享的类型定义中心
  */
 
-export type ReviewCategory = "books" | "movies" | "music" | "games";
+export type ReviewCategory = string;
+
+export type ThemePresetId = "phosphor" | "amber" | "paper";
+
+export type FontPresetId =
+  | "maple-mono"
+  | "editorial-sans"
+  | "editorial-serif"
+  | "system-mono";
+
+export type CategoryIconId =
+  | "book"
+  | "film"
+  | "music"
+  | "gamepad"
+  | "headphones"
+  | "code"
+  | "compass"
+  | "camera"
+  | "feather"
+  | "cpu"
+  | "globe"
+  | "coffee"
+  | "bookmark"
+  | "sparkles";
+
+export type CategoryAccentId = "green" | "cyan" | "amber";
+
+export interface CategoryConfig {
+  id: string;
+  title: string;
+  description?: string;
+  icon?: CategoryIconId;
+  accent?: CategoryAccentId;
+}
+
+export interface CustomFontFace {
+  family: string;
+  /** File path under client/public/ (e.g. "/fonts/MyFont.woff2") or absolute URL */
+  src: string;
+  weight?: string;
+  style?: "normal" | "italic";
+  format?: "woff2" | "woff" | "truetype" | "opentype";
+}
+
+export interface FontConfig {
+  preset?: FontPresetId;
+  body?: string;
+  heading?: string;
+  mono?: string;
+  /** External CSS URLs (e.g. Google Fonts / CDN font stylesheets) */
+  stylesheets?: string[];
+  /** Self-hosted font files placed in client/public/fonts/ */
+  faces?: CustomFontFace[];
+}
+
+export interface ThemeColorsOverride {
+  bgBase?: string;
+  bgSurface?: string;
+  bgElevated?: string;
+  bgChrome?: string;
+  bgCode?: string;
+  textBody?: string;
+  textSecondary?: string;
+  textDim?: string;
+  accentPrimary?: string;
+  accentWarm?: string;
+  accentCool?: string;
+  border?: string;
+}
+
+export interface ThemeConfig {
+  preset?: ThemePresetId;
+  fonts?: FontConfig;
+  colors?: ThemeColorsOverride;
+  readingWidth?: string;
+  fontSize?: string;
+}
 
 export interface PostItem {
   slug: string;
@@ -41,19 +118,33 @@ export interface SiteStatus {
   focus?: string;
 }
 
+export interface ContactLink {
+  label: string;
+  url: string;
+}
+
 export interface SiteContact {
   note?: string;
   email?: string;
   github?: string;
   twitter?: string;
   website?: string;
+  links?: ContactLink[];
+}
+
+export interface HomeConfig {
+  recentPosts?: number;
+  recentReviews?: number;
 }
 
 export interface SiteConfig {
   title: string;
   author: string;
+  theme?: ThemeConfig;
+  home?: HomeConfig;
   status?: SiteStatus;
   contact?: SiteContact;
+  categories?: CategoryConfig[];
 }
 
 export interface TocHeading {

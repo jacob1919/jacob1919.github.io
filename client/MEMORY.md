@@ -26,7 +26,8 @@ client/
 |------|------|------|
 | `App.tsx` | 路由中心 | Wouter 路由表、路由级 `React.lazy`、`ScrollToTop` |
 | `index.css` | 设计系统 | 暖炭黑磷光终端配色、Maple Mono 字体与 Markdown 排版 |
-| `lib/content.ts` | 内容引擎 | 从 `virtual:blog-content` 读取文章、测评与配置，提供全文检索与子路径资源解析 |
+| `lib/content.ts` | 内容引擎 | 从 `virtual:blog-content` 读取文章、测评、动态分类与配置，提供全文检索与子路径资源解析 |
+| `lib/categories.ts` | 分类适配层 | 维护 Lucide 图标与强调色映射表，将 `site.json` 分类配置映射为全站统一 UI |
 | `lib/usePageTitle.ts` | Meta Hook | 按页面动态更新 `document.title` 与 `description` |
 | `pages/Home.tsx` | 首页 | 可选紧凑状态栏 + 最新文章 + 精神世界 |
 | `pages/Blog.tsx` | 文章列表 | 全部文章与标签筛选 |

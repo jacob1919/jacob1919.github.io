@@ -1,24 +1,10 @@
 import BlogCard from "@/components/BlogCard";
+import { getCategoryUI } from "@/lib/categories";
 import { getAllPosts, getAllReviews } from "@/lib/content";
 import { usePageTitle } from "@/lib/usePageTitle";
-import {
-  Book,
-  Film,
-  Gamepad2,
-  Hash,
-  Music,
-  Star,
-  Tag,
-} from "lucide-react";
+import { Hash, Star, Tag } from "lucide-react";
 import { useMemo } from "react";
 import { Link, useLocation, useSearch } from "wouter";
-
-const categoryMeta = {
-  books: { label: "文字", icon: Book },
-  movies: { label: "影像", icon: Film },
-  music: { label: "音乐", icon: Music },
-  games: { label: "游戏", icon: Gamepad2 },
-} as const;
 
 export default function Tags() {
   const searchString = useSearch();
@@ -100,7 +86,7 @@ export default function Tags() {
               onClick={() => setLocation("/tags")}
               className={`px-3 py-1.5 text-xs border transition-colors ${
                 !selectedTag
-                  ? "border-retro-green bg-retro-green text-[#08120d] font-semibold"
+                  ? "border-retro-green bg-retro-green text-retro-green-fg font-semibold"
                   : "border-retro-border text-retro-green-light hover:border-retro-green"
               }`}
             >
@@ -113,7 +99,7 @@ export default function Tags() {
                 onClick={() => selectTag(tag)}
                 className={`px-3 py-1.5 text-xs border transition-colors inline-flex items-center gap-1.5 ${
                   selectedTag?.toLowerCase() === tag.toLowerCase()
-                    ? "border-retro-green bg-retro-green text-[#08120d] font-semibold"
+                    ? "border-retro-green bg-retro-green text-retro-green-fg font-semibold"
                     : "border-retro-border text-retro-green-light hover:border-retro-green"
                 }`}
               >
@@ -188,20 +174,19 @@ export default function Tags() {
                 </h2>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   {filteredReviews.map(review => {
-                    const meta =
-                      categoryMeta[review.category] || categoryMeta.books;
-                    const Icon = meta.icon;
+                    const meta = getCategoryUI(review.category);
+                    const Icon = meta.Icon;
                     return (
                       <Link
                         key={review.slug}
-                        href={`/about/${review.category}/${encodeURIComponent(review.slug)}`}
+                        href={`/about/${encodeURIComponent(review.category)}/${encodeURIComponent(review.slug)}`}
                         className="card-retro flex flex-col justify-between group"
                       >
                         <div className="space-y-2.5">
                           <div className="flex items-center justify-between text-xs">
                             <span className="inline-flex items-center gap-1.5 text-retro-green-light">
                               <Icon size={13} className="text-retro-green" />
-                              <span>{meta.label}</span>
+                              <span>{meta.title}</span>
                             </span>
                             {review.rating > 0 && (
                               <span className="inline-flex items-center gap-1 text-retro-amber font-semibold">

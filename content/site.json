@@ -1,6 +1,13 @@
 {
   "title": "RETRO // LOG",
   "author": "Jacob",
+  "theme": {
+    "preset": "phosphor",
+    "fonts": {
+      "preset": "maple-mono"
+    },
+    "readingWidth": "72ch"
+  },
   "status": {
     "reading": "《设计数据密集型应用》",
     "playing": "Balatro / Disco Elysium",

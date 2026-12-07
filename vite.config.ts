@@ -2,8 +2,9 @@ import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import fs from "node:fs";
 import path from "node:path";
-import { defineConfig, type Plugin } from "vite";
+import { defineConfig, type HtmlTagDescriptor, type Plugin } from "vite";
 import { parsePostMarkdown, parseReviewMarkdown } from "./shared/markdown";
+import { resolveCategories, resolveThemeArtifacts } from "./shared/theme";
 import type { SiteConfig } from "./shared/types";
 
 const VIRTUAL_CONTENT_ID = "virtual:blog-content";
@@ -15,20 +16,24 @@ const POSTS_DIR = path.join(CONTENT_DIR, "posts");
 const REVIEWS_DIR = path.join(CONTENT_DIR, "reviews");
 const SITE_CONFIG_PATH = path.join(CONTENT_DIR, "site.json");
 
-function loadBlogContent(includeDrafts: boolean) {
+function loadSiteConfig(): SiteConfig {
   const fallbackSite: SiteConfig = {
     title: "RETRO // LOG",
     author: "Jacob",
   };
-
-  let site: SiteConfig = fallbackSite;
-  if (fs.existsSync(SITE_CONFIG_PATH)) {
-    try {
-      site = JSON.parse(fs.readFileSync(SITE_CONFIG_PATH, "utf-8")) as SiteConfig;
-    } catch {
-      site = fallbackSite;
-    }
+  if (!fs.existsSync(SITE_CONFIG_PATH)) return fallbackSite;
+  try {
+    return JSON.parse(fs.readFileSync(SITE_CONFIG_PATH, "utf-8")) as SiteConfig;
+  } catch {
+    return fallbackSite;
   }
+}
+
+function loadBlogContent(includeDrafts: boolean) {
+  const site = loadSiteConfig();
+  const categories = resolveCategories(site);
+  const validCategoryIds = new Set(categories.map(c => c.id));
+  const fallbackCategoryId = categories[0]?.id ?? "books";
 
   const posts = fs.existsSync(POSTS_DIR)
     ? fs
@@ -48,26 +53,31 @@ function loadBlogContent(includeDrafts: boolean) {
     ? fs
         .readdirSync(REVIEWS_DIR)
         .filter(f => f.endsWith(".md"))
-        .map(fileName =>
-          parseReviewMarkdown(
+        .map(fileName => {
+          const item = parseReviewMarkdown(
             fileName,
             fs.readFileSync(path.join(REVIEWS_DIR, fileName), "utf-8")
-          )
-        )
+          );
+          return validCategoryIds.has(item.category)
+            ? item
+            : { ...item, category: fallbackCategoryId };
+        })
         .filter(r => (includeDrafts ? true : r.published))
         .sort((a, b) => b.date.localeCompare(a.date))
     : [];
 
-  return { site, posts, reviews };
+  return { site, categories, posts, reviews };
 }
 
 function blogContentPlugin(): Plugin {
   let isDev = false;
+  let base = "/";
 
   return {
     name: "blog-content-virtual-module",
     configResolved(config) {
       isDev = config.command === "serve";
+      base = config.base.endsWith("/") ? config.base : `${config.base}/`;
     },
     resolveId(id) {
       if (id === VIRTUAL_CONTENT_ID) {
@@ -80,9 +90,46 @@ function blogContentPlugin(): Plugin {
       const data = loadBlogContent(isDev);
       return [
         `export const siteConfig = ${JSON.stringify(data.site)};`,
+        `export const categories = ${JSON.stringify(data.categories)};`,
         `export const posts = ${JSON.stringify(data.posts)};`,
         `export const reviews = ${JSON.stringify(data.reviews)};`,
       ].join("\n");
+    },
+    transformIndexHtml(html) {
+      const site = loadSiteConfig();
+      const theme = resolveThemeArtifacts(site, base);
+
+      const tags: HtmlTagDescriptor[] = [
+        ...theme.stylesheets.map<HtmlTagDescriptor>(href => ({
+          tag: "link",
+          attrs: { rel: "stylesheet", href },
+          injectTo: "head",
+        })),
+        {
+          tag: "style",
+          attrs: { id: "site-theme-tokens" },
+          children: theme.css,
+          injectTo: "head",
+        },
+      ];
+
+      const escapedTitle = site.title
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+
+      const updatedHtml = html
+        .replace(
+          /<html([^>]*?)class="[^"]*"/,
+          `<html$1class="${theme.colorScheme}"`
+        )
+        .replace(
+          /<meta name="theme-color" content="[^"]*" \/>/,
+          `<meta name="theme-color" content="${theme.themeColor}" />`
+        )
+        .replace(/<title>[^<]*<\/title>/, `<title>${escapedTitle}</title>`);
+
+      return { html: updatedHtml, tags };
     },
     configureServer(server) {
       server.watcher.add(CONTENT_DIR);
@@ -140,7 +187,6 @@ function githubPagesSpaPlugin(): Plugin {
 </html>
 `;
       fs.writeFileSync(target404, html, "utf-8");
-      // Disable Jekyll processing on GitHub Pages
       fs.writeFileSync(path.join(outDir, ".nojekyll"), "", "utf-8");
     },
   };

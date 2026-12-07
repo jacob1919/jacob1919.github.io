@@ -1,25 +1,16 @@
 import BlogCard from "@/components/BlogCard";
+import { getCategoryUI } from "@/lib/categories";
 import { getAllPosts, getAllReviews, getSiteConfig } from "@/lib/content";
 import { usePageTitle } from "@/lib/usePageTitle";
 import {
   ArrowRight,
-  Book,
   BookOpen,
   Compass,
   Disc3,
-  Film,
   Gamepad2,
-  Music,
   Star,
 } from "lucide-react";
 import { Link } from "wouter";
-
-const categoryMeta = {
-  books: { label: "文字", icon: Book },
-  movies: { label: "影像", icon: Film },
-  music: { label: "音乐", icon: Music },
-  games: { label: "游戏", icon: Gamepad2 },
-} as const;
 
 export default function Home() {
   usePageTitle();
@@ -28,8 +19,11 @@ export default function Home() {
   const posts = getAllPosts();
   const reviews = getAllReviews();
 
-  const recentPosts = posts.slice(0, 6);
-  const recentReviews = reviews.slice(0, 4);
+  const recentPostsLimit = site.home?.recentPosts ?? 6;
+  const recentReviewsLimit = site.home?.recentReviews ?? 4;
+
+  const recentPosts = posts.slice(0, recentPostsLimit);
+  const recentReviews = reviews.slice(0, recentReviewsLimit);
 
   const statusItems = [
     {
@@ -148,19 +142,19 @@ export default function Home() {
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
               {recentReviews.map(review => {
-                const meta = categoryMeta[review.category] || categoryMeta.books;
-                const Icon = meta.icon;
+                const meta = getCategoryUI(review.category);
+                const Icon = meta.Icon;
                 return (
                   <Link
                     key={review.slug}
-                    href={`/about/${review.category}/${encodeURIComponent(review.slug)}`}
+                    href={`/about/${encodeURIComponent(review.category)}/${encodeURIComponent(review.slug)}`}
                     className="card-retro flex flex-col justify-between group"
                   >
                     <div className="space-y-2.5">
                       <div className="flex items-center justify-between text-xs">
                         <span className="inline-flex items-center gap-1.5 text-retro-green-light">
                           <Icon size={13} className="text-retro-green" />
-                          <span>{meta.label}</span>
+                          <span>{meta.title}</span>
                         </span>
                         {review.rating > 0 && (
                           <span className="inline-flex items-center gap-1 text-retro-amber font-semibold">

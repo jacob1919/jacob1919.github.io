@@ -13,13 +13,6 @@ export {
   slugifyHeading,
 } from "./headings";
 
-const VALID_CATEGORIES: readonly ReviewCategory[] = [
-  "books",
-  "movies",
-  "music",
-  "games",
-];
-
 export function parseFrontmatter(raw: string): {
   metadata: Record<string, unknown>;
   body: string;
@@ -182,10 +175,8 @@ export function parseReviewMarkdown(fileName: string, raw: string): ReviewItem {
     metadata.slug !== undefined && metadata.slug !== null && String(metadata.slug).trim()
       ? String(metadata.slug).trim()
       : baseName;
-  const rawCat = String(metadata.category || "books").trim().toLowerCase() as ReviewCategory;
-  const category: ReviewCategory = VALID_CATEGORIES.includes(rawCat)
-    ? rawCat
-    : "books";
+  const rawCat = String(metadata.category || "books").trim().toLowerCase();
+  const category: ReviewCategory = rawCat || "books";
 
   const parsedRating = Number(metadata.rating);
   const rating = Number.isFinite(parsedRating)

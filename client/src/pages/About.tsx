@@ -1,52 +1,18 @@
+import { getAllCategoriesUI } from "@/lib/categories";
 import { getAllReviews, getSiteConfig } from "@/lib/content";
 import { usePageTitle } from "@/lib/usePageTitle";
 import {
   ArrowRight,
   ArrowUpRight,
-  Book,
   Check,
   Copy,
-  Film,
-  Gamepad2,
   Github,
   Globe,
   Mail,
-  Music,
   Star,
 } from "lucide-react";
 import { useState } from "react";
 import { Link } from "wouter";
-
-const categories = [
-  {
-    id: "books" as const,
-    title: "文字",
-    icon: Book,
-    accent: "text-retro-green border-retro-green/40 bg-retro-green/10",
-    description: "书籍、长文与非虚构写作",
-  },
-  {
-    id: "movies" as const,
-    title: "影像",
-    icon: Film,
-    accent: "text-retro-cyan border-retro-cyan/40 bg-retro-cyan/10",
-    description: "电影、剧集、动画与纪录片",
-  },
-  {
-    id: "music" as const,
-    title: "音乐",
-    icon: Music,
-    accent: "text-retro-amber border-retro-amber/40 bg-retro-amber/10",
-    description: "专辑、器乐与声音收藏",
-  },
-  {
-    id: "games" as const,
-    title: "游戏",
-    icon: Gamepad2,
-    accent: "text-retro-green border-retro-green/40 bg-retro-green/10",
-    description: "CRPG、独立游戏与交互叙事",
-  },
-];
 
 function stripMailto(value: string): string {
   return value.replace(/^mailto:/i, "");
@@ -61,12 +27,18 @@ export default function About() {
 
   const site = getSiteConfig();
   const reviews = getAllReviews();
+  const categories = getAllCategoriesUI();
   const [copiedEmail, setCopiedEmail] = useState(false);
 
   const contact = site.contact;
   const emailAddress = contact?.email ? stripMailto(contact.email) : "";
+  const extraLinks = (contact?.links ?? []).filter(l => l.label && l.url);
   const hasContact = Boolean(
-    emailAddress || contact?.github || contact?.twitter || contact?.website
+    emailAddress ||
+      contact?.github ||
+      contact?.twitter ||
+      contact?.website ||
+      extraLinks.length > 0
   );
 
   const handleCopyEmail = async () => {
@@ -159,6 +131,19 @@ export default function About() {
                     <ArrowUpRight size={12} />
                   </a>
                 )}
+
+                {extraLinks.map(link => (
+                  <a
+                    key={`${link.label}-${link.url}`}
+                    href={link.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 px-3 py-2 border border-retro-border bg-retro-dark text-retro-green-light hover:text-retro-green hover:border-retro-green transition-colors"
+                  >
+                    <span>{link.label}</span>
+                    <ArrowUpRight size={12} />
+                  </a>
+                ))}
               </div>
             </div>
           </section>
@@ -176,20 +161,20 @@ export default function About() {
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {categories.map(category => {
-              const Icon = category.icon;
+              const Icon = category.Icon;
               const items = reviews.filter(r => r.category === category.id);
               const latest = items[0];
 
               return (
                 <Link
                   key={category.id}
-                  href={`/about/${category.id}`}
+                  href={`/about/${encodeURIComponent(category.id)}`}
                   className="card-retro group flex flex-col justify-between"
                 >
                   <div>
                     <div className="flex items-center justify-between mb-3">
                       <div className="flex items-center gap-3">
-                        <div className={`p-2.5 border ${category.accent}`}>
+                        <div className={`p-2.5 border ${category.accentClass}`}>
                           <Icon size={20} />
                         </div>
                         <h3 className="text-lg font-bold text-retro-body group-hover:text-retro-green transition-colors">
@@ -206,13 +191,15 @@ export default function About() {
                       </div>
                     </div>
 
-                    <p className="text-xs md:text-sm text-retro-green-light mb-5">
-                      {category.description}
-                    </p>
+                    {category.description && (
+                      <p className="text-xs md:text-sm text-retro-green-light mb-5">
+                        {category.description}
+                      </p>
+                    )}
                   </div>
 
                   {latest ? (
-                    <div className="pt-4 border-t border-retro-border bg-[#0d1210] -mx-5 -mb-5 p-4">
+                    <div className="pt-4 border-t border-retro-border bg-retro-dark/60 -mx-5 -mb-5 p-4">
                       <div className="flex items-center justify-between text-[11px] text-retro-dim mb-1">
                         <span>最近收录</span>
                         {latest.rating > 0 && (

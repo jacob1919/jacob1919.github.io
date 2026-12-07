@@ -41,7 +41,7 @@ export default function Blog() {
                 onClick={() => setSelectedTag(null)}
                 className={`px-2.5 py-1 text-xs border transition-colors ${
                   selectedTag === null
-                    ? "border-retro-green bg-retro-green text-[#08120d] font-semibold"
+                    ? "border-retro-green bg-retro-green text-retro-green-fg font-semibold"
                     : "border-retro-border text-retro-green-light hover:border-retro-green"
                 }`}
               >
@@ -56,7 +56,7 @@ export default function Blog() {
                   }
                   className={`px-2.5 py-1 text-xs border transition-colors inline-flex items-center gap-1 ${
                     selectedTag === tag
-                      ? "border-retro-green bg-retro-green text-[#08120d] font-semibold"
+                      ? "border-retro-green bg-retro-green text-retro-green-fg font-semibold"
                       : "border-retro-border text-retro-green-light hover:border-retro-green"
                   }`}
                 >

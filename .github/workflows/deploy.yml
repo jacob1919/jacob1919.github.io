@@ -43,7 +43,7 @@ jobs:
         shell: bash
         run: |
           REPO_NAME="${GITHUB_REPOSITORY#*/}"
-          if [ -f "client/public/CNAME" ] || [[ "$REPO_NAME" == *.github.io ]]; then
+          if [ -f "client/public/CNAME" ] || [[ "${REPO_NAME,,}" == *.github.io ]]; then
             echo "path=/" >> "$GITHUB_OUTPUT"
           else
             echo "path=/${REPO_NAME}/" >> "$GITHUB_OUTPUT"

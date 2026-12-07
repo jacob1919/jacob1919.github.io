@@ -1,15 +1,9 @@
+import { getCategoryUI } from "@/lib/categories";
 import { getAllPosts, getAllReviews, searchContent } from "@/lib/content";
 import { usePageTitle } from "@/lib/usePageTitle";
 import { ArrowUpRight, Calendar, Hash, Search, Star } from "lucide-react";
 import React, { useEffect, useMemo, useState } from "react";
 import { Link, useLocation, useSearch } from "wouter";
-
-const categoryLabels = {
-  books: "文字",
-  movies: "影像",
-  music: "音乐",
-  games: "游戏",
-} as const;
 
 export default function SearchPage() {
   const searchString = useSearch();
@@ -93,9 +87,7 @@ export default function SearchPage() {
                   >
                     {item.kind === "post"
                       ? "文章"
-                      : item.category
-                        ? categoryLabels[item.category]
-                        : "测评"}
+                      : getCategoryUI(item.category).title}
                   </span>
                   <span className="inline-flex items-center gap-1 text-retro-dim">
                     <Calendar size={12} />

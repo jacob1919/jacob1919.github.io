@@ -1,53 +1,23 @@
-import { getAllReviews, isValidReviewCategory } from "@/lib/content";
+import { resolveCategoryUI } from "@/lib/categories";
+import { getAllReviews, getCategoryById } from "@/lib/content";
 import { usePageTitle } from "@/lib/usePageTitle";
-import {
-  ArrowLeft,
-  Book,
-  Calendar,
-  Film,
-  Gamepad2,
-  Hash,
-  Music,
-  Star,
-} from "lucide-react";
+import { ArrowLeft, Calendar, Hash, Star } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Link, useParams } from "wouter";
 import NotFound from "./NotFound";
 
-const categoryInfoMap = {
-  books: {
-    title: "文字",
-    icon: Book,
-    description: "书籍、长文与非虚构写作",
-  },
-  movies: {
-    title: "影像",
-    icon: Film,
-    description: "电影、剧集、动画与纪录片",
-  },
-  music: {
-    title: "音乐",
-    icon: Music,
-    description: "专辑、器乐与声音收藏",
-  },
-  games: {
-    title: "游戏",
-    icon: Gamepad2,
-    description: "CRPG、独立游戏与交互叙事",
-  },
-} as const;
-
 export default function AboutCategory() {
   const { category } = useParams<{ category: string }>();
-  const valid = isValidReviewCategory(category);
+  const categoryConfig = getCategoryById(category);
   const [sortBy, setSortBy] = useState<"recent" | "rating">("recent");
 
-  const info = valid ? categoryInfoMap[category] : null;
-  usePageTitle(info ? `${info.title} · 精神世界` : "404");
+  usePageTitle(
+    categoryConfig ? `${categoryConfig.title} · 精神世界` : "404"
+  );
 
   const reviews = useMemo(
-    () => (valid ? getAllReviews(category) : []),
-    [valid, category]
+    () => (categoryConfig ? getAllReviews(categoryConfig.id) : []),
+    [categoryConfig]
   );
 
   const sortedReviews = useMemo(() => {
@@ -59,11 +29,12 @@ export default function AboutCategory() {
     });
   }, [reviews, sortBy]);
 
-  if (!valid || !info) {
+  if (!categoryConfig) {
     return <NotFound />;
   }
 
-  const Icon = info.icon;
+  const info = resolveCategoryUI(categoryConfig);
+  const Icon = info.Icon;
 
   return (
     <main className="py-10 md:py-14">
@@ -81,16 +52,18 @@ export default function AboutCategory() {
         <div className="terminal-panel p-6 md:p-8 mb-8">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="flex items-center gap-4">
-              <div className="p-3 border border-retro-green/40 bg-retro-green/10 text-retro-green">
+              <div className={`p-3 border ${info.accentClass}`}>
                 <Icon size={24} />
               </div>
               <div>
                 <h1 className="text-2xl md:text-3xl font-bold text-retro-body">
                   {info.title}
                 </h1>
-                <p className="text-xs md:text-sm text-retro-green-light mt-1">
-                  {info.description}
-                </p>
+                {info.description && (
+                  <p className="text-xs md:text-sm text-retro-green-light mt-1">
+                    {info.description}
+                  </p>
+                )}
               </div>
             </div>
 
@@ -100,7 +73,7 @@ export default function AboutCategory() {
                 onClick={() => setSortBy("recent")}
                 className={`px-3 py-1 border transition-colors ${
                   sortBy === "recent"
-                    ? "border-retro-green bg-retro-green text-[#08120d] font-semibold"
+                    ? "border-retro-green bg-retro-green text-retro-green-fg font-semibold"
                     : "border-retro-border text-retro-green-light hover:border-retro-green"
                 }`}
               >
@@ -111,7 +84,7 @@ export default function AboutCategory() {
                 onClick={() => setSortBy("rating")}
                 className={`px-3 py-1 border transition-colors ${
                   sortBy === "rating"
-                    ? "border-retro-green bg-retro-green text-[#08120d] font-semibold"
+                    ? "border-retro-green bg-retro-green text-retro-green-fg font-semibold"
                     : "border-retro-border text-retro-green-light hover:border-retro-green"
                 }`}
               >
@@ -130,7 +103,7 @@ export default function AboutCategory() {
             {sortedReviews.map(review => (
               <Link
                 key={review.slug}
-                href={`/about/${category}/${encodeURIComponent(review.slug)}`}
+                href={`/about/${encodeURIComponent(info.id)}/${encodeURIComponent(review.slug)}`}
                 className="card-retro group flex flex-col justify-between"
               >
                 <div className="space-y-3">

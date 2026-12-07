@@ -70,7 +70,7 @@ const terminalCodeTheme = {
   ...oneDark,
   'pre[class*="language-"]': {
     ...oneDark['pre[class*="language-"]'],
-    background: "#0d1310",
+    background: "var(--bg-code)",
     margin: 0,
   },
   'code[class*="language-"]': {
@@ -114,8 +114,8 @@ function CodeBlock({
   const normalizedLang = language.toLowerCase();
 
   return (
-    <div className="my-5 border border-retro-border bg-[#0d1310] overflow-hidden">
-      <div className="flex items-center justify-between px-3.5 py-1.5 bg-[#121a16] border-b border-retro-border text-xs">
+    <div className="my-5 border border-retro-border bg-retro-code overflow-hidden">
+      <div className="flex items-center justify-between px-3.5 py-1.5 bg-retro-code-header border-b border-retro-border text-xs">
         <div className="flex items-center gap-2 text-retro-green-light">
           <Terminal size={13} className="text-retro-green" />
           <span className="uppercase tracking-wider font-medium">
@@ -145,15 +145,15 @@ function CodeBlock({
         style={terminalCodeTheme}
         showLineNumbers={code.split("\n").length > 2}
         customStyle={{
-          background: "#0d1310",
+          background: "var(--bg-code)",
           padding: "1rem",
           margin: 0,
           fontSize: "0.875rem",
           lineHeight: "1.65",
         }}
         lineNumberStyle={{
-          color: "#43594d",
-          fontFamily: "'Maple Mono', monospace",
+          color: "var(--text-dim)",
+          fontFamily: "var(--font-mono)",
           fontSize: "0.75rem",
           paddingRight: "1rem",
           minWidth: "2.25rem",
@@ -161,7 +161,7 @@ function CodeBlock({
         }}
         codeTagProps={{
           style: {
-            fontFamily: "'Maple Mono', 'Fira Code', 'Consolas', monospace",
+            fontFamily: "var(--font-mono)",
           },
         }}
       >

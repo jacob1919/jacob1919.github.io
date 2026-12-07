@@ -1,27 +1,12 @@
 import MarkdownRenderer from "@/components/MarkdownRenderer";
 import TableOfContents from "@/components/TableOfContents";
+import { getCategoryUI } from "@/lib/categories";
 import { getReviewBySlug, resolveAssetUrl } from "@/lib/content";
 import { usePageTitle } from "@/lib/usePageTitle";
 import { extractHeadings } from "@shared/headings";
-import {
-  ArrowLeft,
-  Book,
-  Calendar,
-  Film,
-  Gamepad2,
-  Hash,
-  Music,
-  Star,
-} from "lucide-react";
+import { ArrowLeft, Calendar, Hash, Star } from "lucide-react";
 import { useMemo } from "react";
 import { Link, useParams } from "wouter";
-
-const categoryMeta = {
-  books: { title: "文字", icon: Book },
-  movies: { title: "影像", icon: Film },
-  music: { title: "音乐", icon: Music },
-  games: { title: "游戏", icon: Gamepad2 },
-} as const;
 
 function safeDecode(value: string): string {
   try {
@@ -65,15 +50,15 @@ export default function AboutReviewDetail() {
     );
   }
 
-  const info = categoryMeta[review.category];
-  const Icon = info.icon;
+  const info = getCategoryUI(review.category);
+  const Icon = info.Icon;
 
   return (
     <main className="py-10 md:py-14">
       <div className={`container ${hasToc ? "" : "max-w-4xl"}`}>
         <div className="mb-6">
           <Link
-            href={`/about/${review.category}`}
+            href={`/about/${encodeURIComponent(review.category)}`}
             className="inline-flex items-center gap-2 text-xs text-retro-green-light hover:text-retro-green transition-colors"
           >
             <ArrowLeft size={14} />

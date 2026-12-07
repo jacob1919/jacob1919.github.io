@@ -11,7 +11,7 @@ export default function Footer() {
   const contact = site.contact;
 
   return (
-    <footer className="border-t border-retro-border bg-[#080b0a] mt-16">
+    <footer className="border-t border-retro-border bg-retro-chrome mt-16">
       <div className="container py-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-retro-dim">
         <p>
           © {currentYear} {site.author}

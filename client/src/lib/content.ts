@@ -1,34 +1,33 @@
 /**
- * INPUT: virtual:blog-content（构建期编译后的静态内容）, @shared/types
- * OUTPUT: 零运行时解析开销的内容读取、检索与路径辅助函数
- * POS: 纯静态内容访问层（无后端 API、无草稿泄露）
+ * INPUT: virtual:blog-content, @shared/types
+ * OUTPUT: 零运行时解析开销的静态内容访问层（文章、测评、动态分类、站点配置与全文检索）
+ * POS: 前端内容引擎核心
  */
 
-import { posts, reviews, siteConfig } from "virtual:blog-content";
+import { categories, posts, reviews, siteConfig } from "virtual:blog-content";
 import type {
+  CategoryConfig,
   PostItem,
   ReviewCategory,
   ReviewItem,
   SiteConfig,
 } from "@shared/types";
 
-export const VALID_REVIEW_CATEGORIES: readonly ReviewCategory[] = [
-  "books",
-  "movies",
-  "music",
-  "games",
-];
-
-export function isValidReviewCategory(
-  value: string | undefined
-): value is ReviewCategory {
-  return Boolean(
-    value && VALID_REVIEW_CATEGORIES.includes(value as ReviewCategory)
-  );
-}
-
 export function getSiteConfig(): SiteConfig {
   return siteConfig;
+}
+
+export function getCategories(): CategoryConfig[] {
+  return categories;
+}
+
+export function getCategoryById(id: string | undefined): CategoryConfig | null {
+  if (!id) return null;
+  return categories.find(c => c.id === id) ?? null;
+}
+
+export function isValidReviewCategory(value: string | undefined): boolean {
+  return Boolean(getCategoryById(value));
 }
 
 export function getAllPosts(): PostItem[] {
@@ -135,7 +134,7 @@ export function searchContent(
         excerpt: review.excerpt,
         date: review.date,
         tags: review.tags,
-        href: `/about/${review.category}/${encodeURIComponent(review.slug)}`,
+        href: `/about/${encodeURIComponent(review.category)}/${encodeURIComponent(review.slug)}`,
         category: review.category,
         rating: review.rating,
         creator: review.creator,

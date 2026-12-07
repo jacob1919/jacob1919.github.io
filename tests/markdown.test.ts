@@ -75,12 +75,12 @@ Masterpiece.`;
     expect(review.creator).toBe("ZA/UM");
     expect(review.tags).toEqual(["CRPG", "叙事"]);
 
-    const invalidCat = parseReviewMarkdown(
-      "bad.md",
-      "---\ncategory: invalid\nrating: -3\n---\nText"
+    const customCat = parseReviewMarkdown(
+      "podcast.md",
+      "---\ncategory: podcasts\nrating: -3\n---\nText"
     );
-    expect(invalidCat.category).toBe("books");
-    expect(invalidCat.rating).toBe(0);
+    expect(customCat.category).toBe("podcasts");
+    expect(customCat.rating).toBe(0);
   });
 
   it("extracts headings consistently with deduplication and stripped links", () => {
