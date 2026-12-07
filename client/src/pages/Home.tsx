@@ -1,81 +1,205 @@
-import Hero from "@/components/Hero";
 import BlogCard from "@/components/BlogCard";
-import { useLanguage } from "@/contexts/LanguageContext";
-import { useAuth } from "@/_core/hooks/useAuth";
-import { trpc } from "@/lib/trpc";
+import { getAllPosts, getAllReviews, getSiteConfig } from "@/lib/content";
+import { usePageTitle } from "@/lib/usePageTitle";
+import {
+  ArrowRight,
+  Book,
+  BookOpen,
+  Compass,
+  Disc3,
+  Film,
+  Gamepad2,
+  Music,
+  Star,
+} from "lucide-react";
+import { Link } from "wouter";
 
-/**
- * Home Page - Retro 8-Bit Blog
- * Design: Hero section with background, article grid, retro styling
- */
+const categoryMeta = {
+  books: { label: "文字", icon: Book },
+  movies: { label: "影像", icon: Film },
+  music: { label: "音乐", icon: Music },
+  games: { label: "游戏", icon: Gamepad2 },
+} as const;
 
 export default function Home() {
-  const { user, loading, error, isAuthenticated, logout } = useAuth();
-  const { language } = useLanguage();
+  usePageTitle();
 
-  // Fetch articles from database
-  const { data: dbArticles, isLoading } = trpc.articles.list.useQuery();
+  const site = getSiteConfig();
+  const posts = getAllPosts();
+  const reviews = getAllReviews();
 
-  // 只使用数据库中已发布的文章
-  const allArticles = (dbArticles || [])
-    .filter(a => a.published === 'published')
-    .slice(0, 6)
-    .map(article => ({
-      id: article.id,
-      title: article.title,
-      date: article.date ? new Date(article.date).toLocaleDateString('en-US', { month: 'numeric', day: 'numeric', year: 'numeric' }) : '',
-      tags: typeof article.tags === 'string' ? JSON.parse(article.tags) : article.tags || [],
-      image: article.image || '/images/article-placeholder.png',
-      slug: article.slug,
-      isFromDb: true,
-    }));
+  const recentPosts = posts.slice(0, 6);
+  const recentReviews = reviews.slice(0, 4);
+
+  const statusItems = [
+    {
+      label: "在读",
+      value: site.status?.reading,
+      icon: BookOpen,
+      color: "text-retro-green",
+    },
+    {
+      label: "在玩",
+      value: site.status?.playing,
+      icon: Gamepad2,
+      color: "text-retro-amber",
+    },
+    {
+      label: "在听",
+      value: site.status?.listening,
+      icon: Disc3,
+      color: "text-retro-cyan",
+    },
+    {
+      label: "关注",
+      value: site.status?.focus,
+      icon: Compass,
+      color: "text-retro-green",
+    },
+  ].filter(item => Boolean(item.value?.trim()));
 
   return (
-    <div className="w-full">
-      {/* Hero Section */}
-      <Hero />
+    <main className="w-full">
+      {statusItems.length > 0 && (
+        <section className="border-b border-retro-border py-6">
+          <div className="container">
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+              {statusItems.map(item => {
+                const Icon = item.icon;
+                return (
+                  <div
+                    key={item.label}
+                    className="flex items-start gap-2.5 px-3.5 py-2.5 bg-retro-surface border border-retro-border"
+                  >
+                    <Icon size={15} className={`${item.color} mt-0.5 shrink-0`} />
+                    <div className="min-w-0">
+                      <div className="text-[11px] text-retro-dim">
+                        {item.label}
+                      </div>
+                      <div className="text-xs text-retro-body truncate font-medium mt-0.5">
+                        {item.value}
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+      )}
 
-      {/* Latest Articles Section */}
-      <section className="py-16 bg-retro-dark grid-bg" style={{marginTop: '-26px', height: '107px'}}>
-        <div className="container" style={{marginTop: '-35px'}}>
-          {/* Section Header */}
-          <div className="mb-12">
-            <h2 className="text-retro-green mb-4">
-              {language === 'zh' ? '最新文章' : 'LATEST ARTICLES'}
-            </h2>
-            <div className="w-32 h-1 bg-retro-green" />
+      <section className="py-10 md:py-14 border-b border-retro-border">
+        <div className="container">
+          <div className="flex items-center justify-between mb-6 gap-4">
+            <h1 className="text-xl md:text-2xl font-bold text-retro-body">
+              最新文章
+            </h1>
+            <Link
+              href="/blog"
+              className="inline-flex items-center gap-1.5 text-xs text-retro-green-light hover:text-retro-green transition-colors"
+            >
+              <span>全部 ({posts.length})</span>
+              <ArrowRight size={14} />
+            </Link>
           </div>
 
-          {/* Articles Grid - 2 rows x 3 columns */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {isLoading ? (
-              <div className="col-span-3 text-center text-retro-green-light">
-                {language === 'zh' ? '加载中...' : 'Loading...'}
-              </div>
-            ) : (
-              allArticles.map((article) => (
+          {recentPosts.length === 0 ? (
+            <div className="terminal-panel p-10 text-center text-sm text-retro-dim">
+              暂无文章
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              {recentPosts.map(post => (
                 <BlogCard
-                  key={article.isFromDb ? `db-${article.id}` : `static-${article.id}`}
-                  id={article.id}
-                  title={article.title}
-                  date={article.date}
-                  tags={article.tags}
-                  image={article.image}
-                  slug={article.slug}
-                  isFromDb={article.isFromDb}
+                  key={post.slug}
+                  slug={post.slug}
+                  title={post.title}
+                  excerpt={post.excerpt}
+                  date={post.date}
+                  readTime={post.readTime}
+                  tags={post.tags}
+                  published={post.published}
                 />
-              ))
-            )}
-          </div>
-
-          {/* View All Button */}
-          <div className="mt-12 text-center">
-            <a href="/blog" className="btn-retro">
-              {language === 'zh' ? '查看所有文章' : 'VIEW ALL ARTICLES'}
-            </a>
-          </div>
+              ))}
+            </div>
+          )}
         </div>
       </section>
-    </div>
+
+      <section className="py-10 md:py-14">
+        <div className="container">
+          <div className="flex items-center justify-between mb-6 gap-4">
+            <h2 className="text-xl md:text-2xl font-bold text-retro-body">
+              精神世界
+            </h2>
+            <Link
+              href="/about"
+              className="inline-flex items-center gap-1.5 text-xs text-retro-green-light hover:text-retro-green transition-colors"
+            >
+              <span>全部 ({reviews.length})</span>
+              <ArrowRight size={14} />
+            </Link>
+          </div>
+
+          {recentReviews.length === 0 ? (
+            <div className="terminal-panel p-10 text-center text-sm text-retro-dim">
+              暂无记录
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+              {recentReviews.map(review => {
+                const meta = categoryMeta[review.category] || categoryMeta.books;
+                const Icon = meta.icon;
+                return (
+                  <Link
+                    key={review.slug}
+                    href={`/about/${review.category}/${encodeURIComponent(review.slug)}`}
+                    className="card-retro flex flex-col justify-between group"
+                  >
+                    <div className="space-y-2.5">
+                      <div className="flex items-center justify-between text-xs">
+                        <span className="inline-flex items-center gap-1.5 text-retro-green-light">
+                          <Icon size={13} className="text-retro-green" />
+                          <span>{meta.label}</span>
+                        </span>
+                        {review.rating > 0 && (
+                          <span className="inline-flex items-center gap-1 text-retro-amber font-semibold">
+                            <Star size={12} className="fill-current" />
+                            {review.rating}/10
+                          </span>
+                        )}
+                      </div>
+
+                      <h3 className="text-base font-bold text-retro-body group-hover:text-retro-green transition-colors line-clamp-2">
+                        {review.title}
+                      </h3>
+
+                      {(review.creator || review.year) && (
+                        <div className="text-xs text-retro-dim">
+                          {[review.creator, review.year]
+                            .filter(Boolean)
+                            .join(" · ")}
+                        </div>
+                      )}
+
+                      <p className="text-xs text-retro-green-light line-clamp-3 leading-relaxed">
+                        {review.excerpt}
+                      </p>
+                    </div>
+
+                    <div className="pt-3 mt-4 border-t border-retro-border flex items-center justify-between text-[11px] text-retro-dim">
+                      <span>{review.date}</span>
+                      <span className="text-retro-green group-hover:translate-x-0.5 transition-transform">
+                        阅读 →
+                      </span>
+                    </div>
+                  </Link>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      </section>
+    </main>
   );
 }

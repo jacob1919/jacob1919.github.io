@@ -1,215 +1,142 @@
-import { useState, useEffect } from 'react';
-import { useLocation } from 'wouter';
-import { searchArticles, SearchResult } from '@/lib/search';
-import BlogCard from '@/components/BlogCard';
-import { Search, AlertCircle } from 'lucide-react';
+import { getAllPosts, getAllReviews, searchContent } from "@/lib/content";
+import { usePageTitle } from "@/lib/usePageTitle";
+import { ArrowUpRight, Calendar, Hash, Search, Star } from "lucide-react";
+import React, { useEffect, useMemo, useState } from "react";
+import { Link, useLocation, useSearch } from "wouter";
 
-// Debug: Log search function
-console.log('Search module imported, searchArticles function:', typeof searchArticles);
+const categoryLabels = {
+  books: "文字",
+  movies: "影像",
+  music: "音乐",
+  games: "游戏",
+} as const;
 
-/**
- * Search Page - Retro 8-Bit Style
- * Design: Display search results with relevance ranking
- */
 export default function SearchPage() {
-  const [location] = useLocation();
-  const [query, setQuery] = useState('');
-  const [results, setResults] = useState<SearchResult[]>([]);
-  const [isSearching, setIsSearching] = useState(false);
+  const searchString = useSearch();
+  const [, setLocation] = useLocation();
+  const posts = getAllPosts();
+  const reviews = getAllReviews();
 
-  // Get query from URL parameters
+  const urlQuery = useMemo(() => {
+    const params = new URLSearchParams(searchString);
+    return params.get("q") || "";
+  }, [searchString]);
+
+  const [query, setQuery] = useState(urlQuery);
+
   useEffect(() => {
-    // location from wouter is the full path like "/search?q=pixel"
-    const url = new URL(window.location.href);
-    const searchQuery = url.searchParams.get('q') || '';
-    
-    console.log('useEffect triggered, location:', location, 'searchQuery:', searchQuery);
-    
-    setQuery(searchQuery);
+    setQuery(urlQuery);
+  }, [urlQuery]);
 
-    if (searchQuery.trim()) {
-      setIsSearching(true);
-      // Simulate search delay for better UX
-      const timer = setTimeout(() => {
-        console.log('Executing search for:', searchQuery);
-        const searchResults = searchArticles(searchQuery);
-        console.log('Search results:', searchResults.length);
-        setResults(searchResults);
-        setIsSearching(false);
-      }, 100);
-      return () => clearTimeout(timer);
-    } else {
-      setResults([]);
-      setIsSearching(false);
-    }
-  }, [location]);
+  usePageTitle(query.trim() ? `检索：${query.trim()}` : "检索");
 
-  // Debug effect
-  useEffect(() => {
-    console.log('Search page state updated:', { query, results: results.length, isSearching });
-  }, [query, results, isSearching]);
+  const results = useMemo(
+    () => searchContent(query, posts, reviews),
+    [query, posts, reviews]
+  );
 
-  const handleSearch = (e: React.FormEvent<HTMLFormElement>) => {
+  const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    const formData = new FormData(e.currentTarget);
-    const searchQuery = (formData.get('q') as string) || '';
-    if (searchQuery.trim()) {
-      // Use window.location.href to ensure URL change is detected
-      window.location.href = `/search?q=${encodeURIComponent(searchQuery)}`;
-    }
-  };
-
-  const handleInputSearch = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const value = e.target.value;
-    if (value.trim()) {
-      window.location.href = `/search?q=${encodeURIComponent(value)}`;
-    }
+    const trimmed = query.trim();
+    setLocation(trimmed ? `/search?q=${encodeURIComponent(trimmed)}` : "/search");
   };
 
   return (
-    <main className="flex-1 bg-retro-dark">
-      {/* Search Header */}
-      <div className="bg-retro-dark border-b-4 border-retro-green">
-        <div className="container py-12">
-          <h1 className="text-retro-green text-4xl md:text-5xl mb-6 leading-tight">
-            SEARCH ARTICLES
+    <main className="py-10 md:py-14">
+      <div className="container max-w-4xl">
+        <div className="terminal-panel p-6 md:p-8 mb-8">
+          <h1 className="text-2xl md:text-3xl font-bold text-retro-body mb-5">
+            检索
           </h1>
 
-          {/* Search Form */}
-          <form onSubmit={handleSearch} className="flex gap-2">
-            <div className="flex-1 relative">
-              <input
-                type="text"
-                name="q"
-                defaultValue={query}
-                placeholder="Search by title, content, tags..."
-                className="
-                  w-full px-4 py-3 bg-green-900 text-retro-green border-2 border-retro-green
-                  placeholder-retro-green-light focus:outline-none focus:bg-green-800
-                  font-mono text-sm
-                "
-              />
-              <Search className="absolute right-3 top-3 text-retro-green-light pointer-events-none" size={20} />
-            </div>
-            <button
-              type="submit"
-              className="btn-retro px-6 py-3 font-bold"
-            >
-              SEARCH
-            </button>
+          <form onSubmit={handleSubmit} className="relative">
+            <Search
+              size={18}
+              className="absolute left-4 top-1/2 -translate-y-1/2 text-retro-green"
+            />
+            <input
+              type="text"
+              value={query}
+              onChange={e => setQuery(e.target.value)}
+              placeholder="输入关键词..."
+              autoFocus
+              className="w-full pl-11 pr-4 py-3 text-sm bg-retro-dark border border-retro-border text-retro-body placeholder:text-retro-dim"
+            />
           </form>
 
-          {/* Search Info */}
-          {query && (
-            <p className="text-retro-green-light text-sm mt-4">
-              {isSearching
-                ? 'Searching...'
-                : `Found ${results.length} result${results.length !== 1 ? 's' : ''} for "${query}"`}
-            </p>
+          {query.trim() && (
+            <div className="mt-3 text-xs text-retro-dim">
+              共 {results.length} 条结果
+            </div>
           )}
         </div>
-      </div>
 
-      {/* Search Results */}
-      <div className="container py-12">
-        {!query ? (
-          // Empty state
-          <div className="text-center py-12">
-            <Search className="mx-auto mb-4 text-retro-green-light" size={48} />
-            <h2 className="text-retro-green text-2xl mb-3">START SEARCHING</h2>
-            <p className="text-retro-green-light mb-6">
-              Enter a search query to find articles by title, content, tags, or author.
-            </p>
-            <div className="bg-green-900 border-2 border-retro-green p-4 text-left max-w-md mx-auto">
-              <p className="text-retro-green font-mono text-sm mb-2">SEARCH TIPS:</p>
-              <ul className="text-retro-green-light text-sm space-y-1">
-                <li>• Search by article title</li>
-                <li>• Search by tag (e.g., "retro", "pixel-art")</li>
-                <li>• Search by author name</li>
-                <li>• Search by content keywords</li>
-              </ul>
-            </div>
-          </div>
-        ) : isSearching ? (
-          // Loading state
-          <div className="text-center py-12">
-            <div className="inline-block">
-              <div className="animate-pulse">
-                <div className="text-retro-green text-2xl mb-3">SEARCHING...</div>
-                <div className="text-retro-green-light">Please wait</div>
-              </div>
-            </div>
-          </div>
-        ) : results.length > 0 ? (
-          // Results found
-          <div>
-            {/* Results Grid */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-12">
-              {results.map((result) => (
-                <div key={result.article.id}>
-                  <BlogCard
-                    id={result.article.id}
-                    title={result.article.title}
-                    excerpt={result.article.excerpt}
-                    date={result.article.date}
-                    tags={result.article.tags}
-                    image={result.article.image}
-                  />
-                  {/* Match Type Badge */}
-                  <div className="mt-2 flex items-center gap-2">
-                    <div className="bg-retro-green text-retro-dark px-2 py-1 text-xs font-bold">
-                      {result.matchType.toUpperCase()}
-                    </div>
-                    <div className="text-retro-green-light text-xs">
-                      Relevance: {result.relevance}%
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-
-            {/* Results Summary */}
-            <div className="border-t-2 border-green-900 pt-8">
-              <p className="text-retro-green-light text-center">
-                Showing {results.length} result{results.length !== 1 ? 's' : ''} for "{query}"
-              </p>
-            </div>
+        {!query.trim() ? null : results.length === 0 ? (
+          <div className="terminal-panel p-10 text-center text-sm text-retro-green-light">
+            未找到包含 “<span className="text-retro-amber">{query}</span>” 的内容
           </div>
         ) : (
-          // No results found
-          <div className="text-center py-12">
-            <AlertCircle className="mx-auto mb-4 text-retro-green-light" size={48} />
-            <h2 className="text-retro-green text-2xl mb-3">NO RESULTS FOUND</h2>
-            <p className="text-retro-green-light mb-6">
-              No articles match your search query "{query}".
-            </p>
-            <div className="space-y-3">
-              <p className="text-retro-green-light text-sm">Try:</p>
-              <ul className="text-retro-green-light text-sm space-y-1">
-                <li>• Using different keywords</li>
-                <li>• Checking for typos</li>
-                <li>• Browsing by <a href="/tags" className="text-retro-cyan hover:text-retro-green">tags</a></li>
-                <li>• Viewing <a href="/" className="text-retro-cyan hover:text-retro-green">all articles</a></li>
-              </ul>
-            </div>
+          <div className="space-y-4">
+            {results.map(item => (
+              <Link
+                key={`${item.kind}-${item.slug}`}
+                href={item.href}
+                className="card-retro block group"
+              >
+                <div className="flex items-center gap-2.5 mb-2 text-xs">
+                  <span
+                    className={`px-2 py-0.5 font-semibold ${
+                      item.kind === "post"
+                        ? "bg-retro-green/15 text-retro-green border border-retro-green/30"
+                        : "bg-retro-amber/15 text-retro-amber border border-retro-amber/30"
+                    }`}
+                  >
+                    {item.kind === "post"
+                      ? "文章"
+                      : item.category
+                        ? categoryLabels[item.category]
+                        : "测评"}
+                  </span>
+                  <span className="inline-flex items-center gap-1 text-retro-dim">
+                    <Calendar size={12} />
+                    {item.date}
+                  </span>
+                  {item.rating && item.rating > 0 ? (
+                    <span className="inline-flex items-center gap-1 text-retro-amber">
+                      <Star size={12} className="fill-current" />
+                      {item.rating}/10
+                    </span>
+                  ) : null}
+                </div>
+
+                <div className="flex items-center justify-between gap-4">
+                  <h2 className="text-lg font-bold text-retro-body group-hover:text-retro-green transition-colors">
+                    {item.title}
+                  </h2>
+                  <ArrowUpRight
+                    size={16}
+                    className="text-retro-green shrink-0"
+                  />
+                </div>
+
+                <p className="text-xs md:text-sm text-retro-green-light mt-2 line-clamp-2">
+                  {item.excerpt}
+                </p>
+
+                {item.tags.length > 0 && (
+                  <div className="flex flex-wrap gap-1.5 mt-3">
+                    {item.tags.map(t => (
+                      <span key={t} className="tag-pill">
+                        <Hash size={10} />
+                        {t}
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </Link>
+            ))}
           </div>
         )}
-      </div>
-
-      {/* Navigation Footer */}
-      <div className="border-t-4 border-retro-green bg-retro-dark">
-        <div className="container py-8">
-          <div className="flex justify-between items-center">
-            <a href="/" className="text-retro-cyan hover:text-retro-green transition-colors">
-              &lt; BACK TO HOME
-            </a>
-            <p className="text-retro-green-light text-sm">
-              <a href="/tags" className="text-retro-cyan hover:text-retro-green">
-                BROWSE TAGS
-              </a>
-            </p>
-          </div>
-        </div>
       </div>
     </main>
   );

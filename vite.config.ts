@@ -1,49 +1,174 @@
-import { jsxLocPlugin } from "@builder.io/vite-plugin-jsx-loc";
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import fs from "node:fs";
-import path from "path";
-import { defineConfig } from "vite";
-import { vitePluginManusRuntime } from "vite-plugin-manus-runtime";
+import path from "node:path";
+import { defineConfig, type Plugin } from "vite";
+import { parsePostMarkdown, parseReviewMarkdown } from "./shared/markdown";
+import type { SiteConfig } from "./shared/types";
 
+const VIRTUAL_CONTENT_ID = "virtual:blog-content";
+const RESOLVED_VIRTUAL_CONTENT_ID = "\0" + VIRTUAL_CONTENT_ID;
 
-const plugins = [react(), tailwindcss(), jsxLocPlugin(), vitePluginManusRuntime()];
+const ROOT_DIR = import.meta.dirname;
+const CONTENT_DIR = path.resolve(ROOT_DIR, "content");
+const POSTS_DIR = path.join(CONTENT_DIR, "posts");
+const REVIEWS_DIR = path.join(CONTENT_DIR, "reviews");
+const SITE_CONFIG_PATH = path.join(CONTENT_DIR, "site.json");
+
+function loadBlogContent(includeDrafts: boolean) {
+  const fallbackSite: SiteConfig = {
+    title: "RETRO // LOG",
+    author: "Jacob",
+  };
+
+  let site: SiteConfig = fallbackSite;
+  if (fs.existsSync(SITE_CONFIG_PATH)) {
+    try {
+      site = JSON.parse(fs.readFileSync(SITE_CONFIG_PATH, "utf-8")) as SiteConfig;
+    } catch {
+      site = fallbackSite;
+    }
+  }
+
+  const posts = fs.existsSync(POSTS_DIR)
+    ? fs
+        .readdirSync(POSTS_DIR)
+        .filter(f => f.endsWith(".md"))
+        .map(fileName =>
+          parsePostMarkdown(
+            fileName,
+            fs.readFileSync(path.join(POSTS_DIR, fileName), "utf-8")
+          )
+        )
+        .filter(p => (includeDrafts ? true : p.published))
+        .sort((a, b) => b.date.localeCompare(a.date))
+    : [];
+
+  const reviews = fs.existsSync(REVIEWS_DIR)
+    ? fs
+        .readdirSync(REVIEWS_DIR)
+        .filter(f => f.endsWith(".md"))
+        .map(fileName =>
+          parseReviewMarkdown(
+            fileName,
+            fs.readFileSync(path.join(REVIEWS_DIR, fileName), "utf-8")
+          )
+        )
+        .filter(r => (includeDrafts ? true : r.published))
+        .sort((a, b) => b.date.localeCompare(a.date))
+    : [];
+
+  return { site, posts, reviews };
+}
+
+function blogContentPlugin(): Plugin {
+  let isDev = false;
+
+  return {
+    name: "blog-content-virtual-module",
+    configResolved(config) {
+      isDev = config.command === "serve";
+    },
+    resolveId(id) {
+      if (id === VIRTUAL_CONTENT_ID) {
+        return RESOLVED_VIRTUAL_CONTENT_ID;
+      }
+      return null;
+    },
+    load(id) {
+      if (id !== RESOLVED_VIRTUAL_CONTENT_ID) return null;
+      const data = loadBlogContent(isDev);
+      return [
+        `export const siteConfig = ${JSON.stringify(data.site)};`,
+        `export const posts = ${JSON.stringify(data.posts)};`,
+        `export const reviews = ${JSON.stringify(data.reviews)};`,
+      ].join("\n");
+    },
+    configureServer(server) {
+      server.watcher.add(CONTENT_DIR);
+      const handleContentChange = (filePath: string) => {
+        const normalized = path.resolve(filePath);
+        if (!normalized.startsWith(CONTENT_DIR)) return;
+        const mod = server.moduleGraph.getModuleById(RESOLVED_VIRTUAL_CONTENT_ID);
+        if (mod) {
+          server.moduleGraph.invalidateModule(mod);
+        }
+        server.ws.send({ type: "full-reload" });
+      };
+      server.watcher.on("add", handleContentChange);
+      server.watcher.on("change", handleContentChange);
+      server.watcher.on("unlink", handleContentChange);
+    },
+  };
+}
+
+function githubPagesSpaPlugin(): Plugin {
+  let base = "/";
+  let outDir = "";
+
+  return {
+    name: "github-pages-spa-404",
+    apply: "build",
+    configResolved(config) {
+      base = config.base.endsWith("/") ? config.base : `${config.base}/`;
+      outDir = config.build.outDir;
+    },
+    closeBundle() {
+      const target404 = path.join(outDir, "404.html");
+      const html = `<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Redirecting...</title>
+    <script>
+      (function () {
+        var base = ${JSON.stringify(base)};
+        var l = window.location;
+        var path = l.pathname;
+        if (base !== "/" && path.indexOf(base) === 0) {
+          path = "/" + path.slice(base.length);
+        }
+        if (!path.startsWith("/")) path = "/" + path;
+        try {
+          sessionStorage.setItem("__spa_redirect__", path + l.search + l.hash);
+        } catch (e) {}
+        l.replace(base);
+      })();
+    </script>
+  </head>
+  <body></body>
+</html>
+`;
+      fs.writeFileSync(target404, html, "utf-8");
+      // Disable Jekyll processing on GitHub Pages
+      fs.writeFileSync(path.join(outDir, ".nojekyll"), "", "utf-8");
+    },
+  };
+}
 
 export default defineConfig({
-  plugins,
+  base: process.env.VITE_BASE || "/",
+  plugins: [
+    react(),
+    tailwindcss(),
+    blogContentPlugin(),
+    githubPagesSpaPlugin(),
+  ],
   resolve: {
     alias: {
-      "@": path.resolve(import.meta.dirname, "client", "src"),
-      "@shared": path.resolve(import.meta.dirname, "shared"),
-      "@assets": path.resolve(import.meta.dirname, "attached_assets"),
+      "@": path.resolve(ROOT_DIR, "client", "src"),
+      "@shared": path.resolve(ROOT_DIR, "shared"),
+      "@content": path.resolve(ROOT_DIR, "content"),
     },
   },
-  envDir: path.resolve(import.meta.dirname),
-  root: path.resolve(import.meta.dirname, "client"),
-  publicDir: path.resolve(import.meta.dirname, "client", "public"),
+  root: path.resolve(ROOT_DIR, "client"),
+  publicDir: path.resolve(ROOT_DIR, "client", "public"),
   build: {
-    outDir: path.resolve(import.meta.dirname, "dist/public"),
+    outDir: path.resolve(ROOT_DIR, "dist/public"),
     emptyOutDir: true,
   },
   server: {
     host: true,
-    allowedHosts: [
-      ".manuspre.computer",
-      ".manus.computer",
-      ".manus-asia.computer",
-      ".manuscomputer.ai",
-      ".manusvm.computer",
-      "localhost",
-      "127.0.0.1",
-    ],
-    fs: {
-      strict: true,
-      deny: ["**/.*"],
-    },
-    hmr: {
-      protocol: "wss",
-      host: "localhost",
-      port: 443,
-    },
+    port: 3000,
   },
 });

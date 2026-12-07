@@ -1,163 +1,68 @@
-import { useState, useRef, useEffect } from 'react';
-import { Search, X } from 'lucide-react';
-import { getSearchSuggestions } from '@/lib/search';
+import { Search } from "lucide-react";
+import React, { useEffect, useRef, useState } from "react";
+import { useLocation } from "wouter";
 
-/**
- * SearchBox Component - Retro 8-Bit Style
- * Design: Pixel-perfect search input with suggestions dropdown
- */
-export default function SearchBox() {
-  const [query, setQuery] = useState('');
-  const [suggestions, setSuggestions] = useState<string[]>([]);
-  const [showSuggestions, setShowSuggestions] = useState(false);
-  const [selectedIndex, setSelectedIndex] = useState(-1);
+interface SearchBoxProps {
+  enableShortcut?: boolean;
+  onSubmitComplete?: () => void;
+  className?: string;
+}
+
+export default function SearchBox({
+  enableShortcut = true,
+  onSubmitComplete,
+  className = "",
+}: SearchBoxProps) {
+  const [, setLocation] = useLocation();
+  const [query, setQuery] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
-  const suggestionsRef = useRef<HTMLDivElement>(null);
 
-  // Update suggestions as user types
   useEffect(() => {
-    if (query.trim().length >= 2) {
-      const newSuggestions = getSearchSuggestions(query, 5);
-      setSuggestions(newSuggestions);
-      setShowSuggestions(true);
-      setSelectedIndex(-1);
-    } else {
-      setSuggestions([]);
-      setShowSuggestions(false);
-    }
-  }, [query]);
-
-  // Handle keyboard navigation
-  const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (!showSuggestions || suggestions.length === 0) {
-      if (e.key === 'Enter') {
-        handleSearch();
+    if (!enableShortcut) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        inputRef.current?.focus();
       }
-      return;
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [enableShortcut]);
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const trimmed = query.trim();
+    if (trimmed) {
+      setLocation(`/search?q=${encodeURIComponent(trimmed)}`);
+    } else {
+      setLocation("/search");
     }
-
-    switch (e.key) {
-      case 'ArrowDown':
-        e.preventDefault();
-        setSelectedIndex((prev) =>
-          prev < suggestions.length - 1 ? prev + 1 : prev
-        );
-        break;
-      case 'ArrowUp':
-        e.preventDefault();
-        setSelectedIndex((prev) => (prev > 0 ? prev - 1 : -1));
-        break;
-      case 'Enter':
-        e.preventDefault();
-        if (selectedIndex >= 0) {
-          setQuery(suggestions[selectedIndex]);
-          setShowSuggestions(false);
-        } else {
-          handleSearch();
-        }
-        break;
-      case 'Escape':
-        setShowSuggestions(false);
-        break;
-    }
-  };
-
-  const handleSearch = () => {
-    if (query.trim()) {
-      window.location.href = `/search?q=${encodeURIComponent(query)}`;
-    }
-  };
-
-  const handleSuggestionClick = (suggestion: string) => {
-    setQuery(suggestion);
-    setShowSuggestions(false);
-    window.location.href = `/search?q=${encodeURIComponent(suggestion)}`;
-  };
-
-  const handleClear = () => {
-    setQuery('');
-    setSuggestions([]);
-    setShowSuggestions(false);
-    inputRef.current?.focus();
+    onSubmitComplete?.();
   };
 
   return (
-    <div className="relative flex items-center gap-0" style={{width: '500px'}}>
-      {/* Search Input */}
-      <div className="relative flex-1">
-        <input
-          ref={inputRef}
-          type="text"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          onKeyDown={handleKeyDown}
-          onFocus={() => query.trim().length >= 2 && setShowSuggestions(true)}
-          placeholder="Search articles..."
-          className="
-            w-full px-4 py-2 bg-green-900 text-retro-green border-2 border-retro-green rounded-r-none
-            placeholder-retro-green-light focus:outline-none focus:bg-green-800
-            font-mono text-sm
-          "
-          style={{paddingRight: '40px'}}
-        />
-        <div className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-1">
-          {query && (
-            <button
-              onClick={handleClear}
-              className="text-retro-green-light hover:text-retro-green transition-colors p-1"
-              aria-label="Clear search"
-            >
-              <X size={16} />
-            </button>
-          )}
-          <Search className="text-retro-green-light" size={16} />
-        </div>
-      </div>
-
-      {/* GO Button */}
-      <button
-        onClick={handleSearch}
-        className="
-          px-4 py-2 bg-retro-green text-retro-dark border-2 border-retro-green border-l-0 rounded-l-none
-          hover:bg-retro-cyan hover:border-retro-cyan
-          transition-all font-mono text-xs font-bold
-          hidden sm:block
-        "
-        style={{height: '42px'}}
-      >
-        GO
-      </button>
-
-      {/* Suggestions Dropdown */}
-      {showSuggestions && suggestions.length > 0 && (
-        <div
-          ref={suggestionsRef}
-          className="
-            absolute top-full left-0 right-12 mt-1 bg-retro-dark border-2 border-retro-green
-            z-50 shadow-lg
-          "
-        >
-          {suggestions.map((suggestion, index) => (
-            <button
-              key={suggestion}
-              onClick={() => handleSuggestionClick(suggestion)}
-              className={`
-                w-full text-left px-4 py-2 text-sm font-mono transition-colors
-                ${index === selectedIndex
-                  ? 'bg-retro-green text-retro-dark'
-                  : 'bg-retro-dark text-retro-green-light hover:bg-green-900'
-                }
-                ${index !== suggestions.length - 1 ? 'border-b border-green-900' : ''}
-              `}
-            >
-              <div className="flex items-center gap-2">
-                <Search size={14} />
-                <span>{suggestion}</span>
-              </div>
-            </button>
-          ))}
-        </div>
+    <form
+      onSubmit={handleSubmit}
+      className={`relative flex items-center ${className}`}
+    >
+      <Search
+        size={14}
+        className="absolute left-3 text-retro-dim pointer-events-none"
+      />
+      <input
+        ref={inputRef}
+        type="text"
+        value={query}
+        onChange={e => setQuery(e.target.value)}
+        placeholder="搜索..."
+        aria-label="搜索文章与测评"
+        className="w-full md:w-40 lg:w-48 pl-8 pr-11 py-1.5 text-xs bg-retro-dark border border-retro-border text-retro-body placeholder:text-retro-dim md:focus:w-56 transition-all"
+      />
+      {enableShortcut && (
+        <kbd className="hidden md:inline-block absolute right-2 px-1.5 py-0.5 text-[10px] text-retro-dim bg-retro-surface border border-retro-border pointer-events-none">
+          ⌘K
+        </kbd>
       )}
-    </div>
+    </form>
   );
 }

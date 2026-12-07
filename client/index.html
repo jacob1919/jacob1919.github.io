@@ -1,27 +1,28 @@
 <!doctype html>
-<html lang="en">
-
+<html lang="zh-CN" class="dark">
   <head>
     <meta charset="UTF-8" />
-    <meta
-      name="viewport"
-      content="width=device-width, initial-scale=1.0, maximum-scale=1" />
-    <meta name="theme-color" content="#0a0e27" />
-    <link rel="icon" href="/images/pixel-logo.png" type="image/png" />
-        <title>8-Bit Retro Tech Blog</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#0b0f0d" />
+    <meta name="description" content="RETRO // LOG" />
+    <link rel="icon" href="%BASE_URL%favicon.svg" type="image/svg+xml" />
+    <title>RETRO // LOG</title>
+    <script>
+      (function () {
+        try {
+          var redirect = sessionStorage.getItem("__spa_redirect__");
+          if (redirect && redirect.startsWith("/") && !redirect.startsWith("//")) {
+            sessionStorage.removeItem("__spa_redirect__");
+            var base = "%BASE_URL%".replace(/\/$/, "");
+            window.history.replaceState(null, "", base + redirect);
+          }
+        } catch (e) {}
+      })();
+    </script>
   </head>
 
-  <body class="bg-retro-dark text-retro-green">
+  <body class="bg-retro-dark text-retro-body">
     <div id="root"></div>
-    <!-- Pixel Perfect Retro 8-Bit Blog -->
     <script type="module" src="/src/main.tsx"></script>
-    <script
-      defer
-      src="%VITE_ANALYTICS_ENDPOINT%/umami"
-      data-website-id="%VITE_ANALYTICS_WEBSITE_ID%"></script>
   </body>
-
 </html>

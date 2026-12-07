@@ -1,219 +1,272 @@
-import ReactMarkdown from 'react-markdown';
-import remarkGfm from 'remark-gfm';
-import rehypeHighlight from 'rehype-highlight';
-import { Copy, Check } from 'lucide-react';
-import { useState } from 'react';
+import { resolveAssetUrl } from "@/lib/content";
+import { createHeadingSlugger } from "@shared/headings";
+import { Check, Copy, Terminal } from "lucide-react";
+import React, { useState } from "react";
+import ReactMarkdown from "react-markdown";
+import PrismLight from "react-syntax-highlighter/dist/esm/prism-light";
+import bash from "react-syntax-highlighter/dist/esm/languages/prism/bash";
+import c from "react-syntax-highlighter/dist/esm/languages/prism/c";
+import cpp from "react-syntax-highlighter/dist/esm/languages/prism/cpp";
+import css from "react-syntax-highlighter/dist/esm/languages/prism/css";
+import diff from "react-syntax-highlighter/dist/esm/languages/prism/diff";
+import docker from "react-syntax-highlighter/dist/esm/languages/prism/docker";
+import go from "react-syntax-highlighter/dist/esm/languages/prism/go";
+import http from "react-syntax-highlighter/dist/esm/languages/prism/http";
+import java from "react-syntax-highlighter/dist/esm/languages/prism/java";
+import javascript from "react-syntax-highlighter/dist/esm/languages/prism/javascript";
+import json from "react-syntax-highlighter/dist/esm/languages/prism/json";
+import jsx from "react-syntax-highlighter/dist/esm/languages/prism/jsx";
+import markdown from "react-syntax-highlighter/dist/esm/languages/prism/markdown";
+import markup from "react-syntax-highlighter/dist/esm/languages/prism/markup";
+import python from "react-syntax-highlighter/dist/esm/languages/prism/python";
+import rust from "react-syntax-highlighter/dist/esm/languages/prism/rust";
+import shellSession from "react-syntax-highlighter/dist/esm/languages/prism/shell-session";
+import sql from "react-syntax-highlighter/dist/esm/languages/prism/sql";
+import toml from "react-syntax-highlighter/dist/esm/languages/prism/toml";
+import tsx from "react-syntax-highlighter/dist/esm/languages/prism/tsx";
+import typescript from "react-syntax-highlighter/dist/esm/languages/prism/typescript";
+import yaml from "react-syntax-highlighter/dist/esm/languages/prism/yaml";
+import { oneDark } from "react-syntax-highlighter/dist/esm/styles/prism";
+import remarkGfm from "remark-gfm";
 
-/**
- * MarkdownRenderer Component - Retro 8-Bit Blog
- * Design: Renders Markdown with syntax highlighting, math formulas, and copy buttons
- * Features:
- * - GitHub Flavored Markdown (GFM) support
- * - LaTeX math formula rendering
- * - Syntax highlighting with Highlight.js
- * - Copy-to-clipboard functionality for code blocks
- * - Retro 8-bit styling
- */
+PrismLight.registerLanguage("typescript", typescript);
+PrismLight.registerLanguage("ts", typescript);
+PrismLight.registerLanguage("tsx", tsx);
+PrismLight.registerLanguage("javascript", javascript);
+PrismLight.registerLanguage("js", javascript);
+PrismLight.registerLanguage("jsx", jsx);
+PrismLight.registerLanguage("bash", bash);
+PrismLight.registerLanguage("sh", bash);
+PrismLight.registerLanguage("shell", bash);
+PrismLight.registerLanguage("zsh", bash);
+PrismLight.registerLanguage("shell-session", shellSession);
+PrismLight.registerLanguage("json", json);
+PrismLight.registerLanguage("markdown", markdown);
+PrismLight.registerLanguage("md", markdown);
+PrismLight.registerLanguage("css", css);
+PrismLight.registerLanguage("markup", markup);
+PrismLight.registerLanguage("html", markup);
+PrismLight.registerLanguage("xml", markup);
+PrismLight.registerLanguage("svg", markup);
+PrismLight.registerLanguage("python", python);
+PrismLight.registerLanguage("py", python);
+PrismLight.registerLanguage("go", go);
+PrismLight.registerLanguage("rust", rust);
+PrismLight.registerLanguage("rs", rust);
+PrismLight.registerLanguage("c", c);
+PrismLight.registerLanguage("cpp", cpp);
+PrismLight.registerLanguage("c++", cpp);
+PrismLight.registerLanguage("java", java);
+PrismLight.registerLanguage("sql", sql);
+PrismLight.registerLanguage("yaml", yaml);
+PrismLight.registerLanguage("yml", yaml);
+PrismLight.registerLanguage("toml", toml);
+PrismLight.registerLanguage("diff", diff);
+PrismLight.registerLanguage("docker", docker);
+PrismLight.registerLanguage("dockerfile", docker);
+PrismLight.registerLanguage("http", http);
+
+const terminalCodeTheme = {
+  ...oneDark,
+  'pre[class*="language-"]': {
+    ...oneDark['pre[class*="language-"]'],
+    background: "#0d1310",
+    margin: 0,
+  },
+  'code[class*="language-"]': {
+    ...oneDark['code[class*="language-"]'],
+    background: "transparent",
+  },
+};
+
+function extractText(children: React.ReactNode): string {
+  if (typeof children === "string" || typeof children === "number") {
+    return String(children);
+  }
+  if (Array.isArray(children)) {
+    return children.map(extractText).join("");
+  }
+  if (React.isValidElement(children)) {
+    return extractText((children.props as { children?: React.ReactNode }).children);
+  }
+  return "";
+}
+
+function CodeBlock({
+  code,
+  language,
+}: {
+  code: string;
+  language: string;
+}) {
+  const [copied, setCopied] = useState(false);
+
+  const handleCopy = async () => {
+    try {
+      await navigator.clipboard.writeText(code);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1800);
+    } catch {
+      // Clipboard may be unavailable in restricted contexts
+    }
+  };
+
+  const normalizedLang = language.toLowerCase();
+
+  return (
+    <div className="my-5 border border-retro-border bg-[#0d1310] overflow-hidden">
+      <div className="flex items-center justify-between px-3.5 py-1.5 bg-[#121a16] border-b border-retro-border text-xs">
+        <div className="flex items-center gap-2 text-retro-green-light">
+          <Terminal size={13} className="text-retro-green" />
+          <span className="uppercase tracking-wider font-medium">
+            {language || "text"}
+          </span>
+        </div>
+        <button
+          type="button"
+          onClick={handleCopy}
+          className="inline-flex items-center gap-1.5 px-2 py-0.5 text-xs text-retro-green-light hover:text-retro-green border border-transparent hover:border-retro-border transition-colors"
+        >
+          {copied ? (
+            <>
+              <Check size={12} className="text-retro-green" />
+              <span className="text-retro-green">COPIED</span>
+            </>
+          ) : (
+            <>
+              <Copy size={12} />
+              <span>COPY</span>
+            </>
+          )}
+        </button>
+      </div>
+      <PrismLight
+        language={normalizedLang || "text"}
+        style={terminalCodeTheme}
+        showLineNumbers={code.split("\n").length > 2}
+        customStyle={{
+          background: "#0d1310",
+          padding: "1rem",
+          margin: 0,
+          fontSize: "0.875rem",
+          lineHeight: "1.65",
+        }}
+        lineNumberStyle={{
+          color: "#43594d",
+          fontFamily: "'Maple Mono', monospace",
+          fontSize: "0.75rem",
+          paddingRight: "1rem",
+          minWidth: "2.25rem",
+          userSelect: "none",
+        }}
+        codeTagProps={{
+          style: {
+            fontFamily: "'Maple Mono', 'Fira Code', 'Consolas', monospace",
+          },
+        }}
+      >
+        {code}
+      </PrismLight>
+    </div>
+  );
+}
 
 interface MarkdownRendererProps {
   content: string;
+  className?: string;
 }
 
-// Highlight.js styles are injected via CSS
-const highlightStyles = `
-  .hljs { background: #1a1a1a; color: #a1a1a1; }
-  .hljs-attr { color: #a1a1a1; }
-  .hljs-string { color: #87d96c; }
-  .hljs-number { color: #d96c87; }
-  .hljs-literal { color: #d96c87; }
-  .hljs-attr { color: #87d96c; }
-  .hljs-function { color: #87d96c; }
-  .hljs-title { color: #87d96c; }
-  .hljs-params { color: #a1a1a1; }
-  .hljs-keyword { color: #d96c87; }
-  .hljs-comment { color: #5a5a5a; }
-  .hljs-meta { color: #5a5a5a; }
-  .hljs-code { color: #87d96c; }
-  .hljs-variable { color: #a1a1a1; }
-  .hljs-built_in { color: #87d96c; }
-`;
-
-export default function MarkdownRenderer({ content }: MarkdownRendererProps) {
-  const [copiedCode, setCopiedCode] = useState<string | null>(null);
-
-  const handleCopyCode = (code: string) => {
-    navigator.clipboard.writeText(code);
-    setCopiedCode(code);
-    setTimeout(() => setCopiedCode(null), 2000);
-  };
+export default function MarkdownRenderer({
+  content,
+  className = "",
+}: MarkdownRendererProps) {
+  const nextSlug = createHeadingSlugger();
 
   return (
-    <>
-      <style>{highlightStyles}</style>
-      <div className="markdown-content prose prose-invert max-w-none">
+    <div className={`retro-markdown ${className}`}>
       <ReactMarkdown
         remarkPlugins={[remarkGfm]}
-        rehypePlugins={[rehypeHighlight]}
         components={{
-          // Custom heading styles
-          h1: ({ node, ...props }) => (
-            <h1 className="text-retro-green text-3xl font-bold mt-8 mb-4 border-b-2 border-retro-green pb-2" {...props} />
-          ),
-          h2: ({ node, ...props }) => (
-            <h2 className="text-retro-cyan text-2xl font-bold mt-6 mb-3" {...props} />
-          ),
-          h3: ({ node, ...props }) => (
-            <h3 className="text-retro-green-light text-xl font-bold mt-4 mb-2" {...props} />
-          ),
-          h4: ({ node, ...props }) => (
-            <h4 className="text-retro-green-light text-lg font-bold mt-3 mb-2" {...props} />
-          ),
-          h5: ({ node, ...props }) => (
-            <h5 className="text-retro-green-light font-bold mt-2 mb-1" {...props} />
-          ),
-          h6: ({ node, ...props }) => (
-            <h6 className="text-retro-green-light font-bold text-sm mt-2 mb-1" {...props} />
-          ),
-
-          // Paragraph styles
-          p: ({ node, ...props }) => (
-            <p className="text-retro-green-light leading-relaxed mb-4" {...props} />
-          ),
-
-          // List styles
-          ul: ({ node, ...props }) => (
-            <ul className="list-disc list-inside text-retro-green-light mb-4 space-y-1" {...props} />
-          ),
-          ol: ({ node, ...props }) => (
-            <ol className="list-decimal list-inside text-retro-green-light mb-4 space-y-1" {...props} />
-          ),
-          li: ({ node, ...props }) => (
-            <li className="ml-4" {...props} />
-          ),
-
-          // Code block with copy button
-          code: ({ node, inline, className, children, ...props }: any) => {
-            const match = /language-(\w+)/.exec(className || '');
-            const language = match ? match[1] : 'text';
-            const codeString = String(children).replace(/\n$/, '');
-
-            if (!inline) {
-              return (
-                <div className="relative my-4 bg-retro-dark border-2 border-retro-green rounded overflow-hidden">
-                  {/* Language label */}
-                  <div className="flex items-center justify-between bg-green-900 px-4 py-2 border-b border-retro-green">
-                    <span className="text-retro-green-light text-xs font-mono font-bold">
-                      {language.toUpperCase()}
-                    </span>
-                    <button
-                      onClick={() => handleCopyCode(codeString)}
-                      className="flex items-center gap-1 px-2 py-1 bg-retro-green text-retro-dark hover:bg-retro-cyan transition-colors text-xs font-bold rounded"
-                      title="Copy code"
-                    >
-                      {copiedCode === codeString ? (
-                        <>
-                          <Check size={14} />
-                          COPIED
-                        </>
-                      ) : (
-                        <>
-                          <Copy size={14} />
-                          COPY
-                        </>
-                      )}
-                    </button>
-                  </div>
-
-                  {/* Code content */}
-                  <pre className="p-4 overflow-x-auto">
-                    <code className={className} {...props}>
-                      {children}
-                    </code>
-                  </pre>
-                </div>
-              );
-            }
-
-            // Inline code
+          h1: ({ children }) => {
+            const id = nextSlug(extractText(children));
+            return <h1 id={id}>{children}</h1>;
+          },
+          h2: ({ children }) => {
+            const id = nextSlug(extractText(children));
+            return <h2 id={id}>{children}</h2>;
+          },
+          h3: ({ children }) => {
+            const id = nextSlug(extractText(children));
+            return <h3 id={id}>{children}</h3>;
+          },
+          a: ({ href, children, ...props }) => {
+            const isExternal = href?.startsWith("http");
             return (
-              <code
-                className="bg-green-900 text-retro-cyan px-2 py-1 rounded font-mono text-sm border border-green-700"
+              <a
+                href={href}
+                target={isExternal ? "_blank" : undefined}
+                rel={isExternal ? "noopener noreferrer" : undefined}
                 {...props}
               >
                 {children}
-              </code>
+              </a>
             );
           },
-
-          // Blockquote styles
-          blockquote: ({ node, ...props }) => (
-            <blockquote
-              className="border-l-4 border-retro-green bg-green-900 bg-opacity-20 pl-4 py-2 my-4 text-retro-green-light italic"
-              {...props}
-            />
+          img: ({ src, alt, ...props }) => (
+            <span className="block my-6">
+              <img
+                src={resolveAssetUrl(src)}
+                alt={alt || ""}
+                loading="lazy"
+                className="max-w-full h-auto border border-retro-border"
+                {...props}
+              />
+              {alt && (
+                <span className="block mt-2 text-center text-xs text-retro-dim">
+                  {alt}
+                </span>
+              )}
+            </span>
           ),
-
-          // Link styles
-          a: ({ node, href, children, ...props }) => (
-            <a
-              href={href}
-              className="text-retro-cyan hover:text-retro-green underline transition-colors"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              {children}
-            </a>
-          ),
-
-          // Table styles
-          table: ({ node, ...props }) => (
-            <div className="overflow-x-auto my-4">
-              <table className="w-full border-collapse border-2 border-retro-green" {...props} />
+          table: ({ children, ...props }) => (
+            <div className="my-6 overflow-x-auto">
+              <table {...props}>{children}</table>
             </div>
           ),
-          thead: ({ node, ...props }) => (
-            <thead className="bg-green-900 border-b-2 border-retro-green" {...props} />
-          ),
-          th: ({ node, ...props }) => (
-            <th className="text-retro-green font-bold px-4 py-2 text-left border border-retro-green" {...props} />
-          ),
-          td: ({ node, ...props }) => (
-            <td className="text-retro-green-light px-4 py-2 border border-green-900" {...props} />
-          ),
-
-          // Horizontal rule
-          hr: ({ node, ...props }) => (
-            <hr className="my-6 border-t-2 border-retro-green" {...props} />
-          ),
-
-          // Strong and emphasis
-          strong: ({ node, ...props }) => (
-            <strong className="text-retro-green font-bold" {...props} />
-          ),
-          em: ({ node, ...props }) => (
-            <em className="text-retro-cyan italic" {...props} />
-          ),
-
-          // Task list items (GitHub Flavored Markdown)
-          input: ({ node, type, checked, ...props }: any) => {
-            if (type === 'checkbox') {
+          pre: ({ children }) => {
+            if (React.isValidElement(children)) {
+              const childProps = children.props as {
+                className?: string;
+                children?: React.ReactNode;
+              };
+              const match = /language-([^\s]+)/.exec(
+                childProps.className || ""
+              );
+              const rawCode = String(childProps.children ?? "").replace(
+                /\n$/,
+                ""
+              );
               return (
-                <input
-                  type="checkbox"
-                  checked={checked}
-                  disabled
-                  className="mr-2 accent-retro-green"
-                  {...props}
+                <CodeBlock
+                  language={match ? match[1] : "text"}
+                  code={rawCode}
                 />
               );
             }
-            return <input type={type} {...props} />;
+            return <pre>{children}</pre>;
           },
+          code: ({ className: codeClass, children, ...props }) => (
+            <code
+              className={codeClass ? `inline-code ${codeClass}` : "inline-code"}
+              {...props}
+            >
+              {children}
+            </code>
+          ),
         }}
       >
         {content}
       </ReactMarkdown>
     </div>
-    </>
   );
 }

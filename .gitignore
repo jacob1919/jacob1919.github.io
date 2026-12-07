@@ -106,14 +106,11 @@ temp/
 *.sqlite
 *.sqlite3
 
-# User uploaded files
-uploads/
+# Legacy root uploads folder (keep client/public assets tracked)
+/uploads/
 
 # Beads tracking (optional - comment out if you want to track)
 # .beads/
-
-# Drizzle meta snapshots (auto-generated)
-drizzle/meta/*.json
 
 # Temporary/error files
 *nul

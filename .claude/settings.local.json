@@ -7,7 +7,18 @@
       "Bash(cat:*)",
       "Bash(curl:*)",
       "Bash(pnpm dev)",
-      "Bash(pnpm add:*)"
+      "Bash(pnpm add:*)",
+      "Bash(powershell:*)",
+      "Bash(pnpm drizzle-kit push:*)",
+      "Bash(ls:*)",
+      "Bash(git add:*)",
+      "Bash(git commit:*)",
+      "Bash(pnpm drizzle-kit migrate:*)",
+      "Bash(node:*)",
+      "Bash(npx tsx:*)",
+      "Skill(beads:list)",
+      "Bash(where:*)",
+      "Bash(sqlite3:*)"
     ]
   }
 }

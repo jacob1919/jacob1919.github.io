@@ -1,161 +1,244 @@
-import { trpc } from '@/lib/trpc';
-import { Link } from 'wouter';
-import { Book, Film, Music, Gamepad2, ArrowRight } from 'lucide-react';
+import { getAllReviews, getSiteConfig } from "@/lib/content";
+import { usePageTitle } from "@/lib/usePageTitle";
+import {
+  ArrowRight,
+  ArrowUpRight,
+  Book,
+  Check,
+  Copy,
+  Film,
+  Gamepad2,
+  Github,
+  Globe,
+  Mail,
+  Music,
+  Star,
+} from "lucide-react";
+import { useState } from "react";
+import { Link } from "wouter";
 
-/**
- * About Page - My Mental World
- * Design: 四大板块入口（文字、视频、音乐、游戏）
- */
+const categories = [
+  {
+    id: "books" as const,
+    title: "文字",
+    icon: Book,
+    accent: "text-retro-green border-retro-green/40 bg-retro-green/10",
+    description: "书籍、长文与非虚构写作",
+  },
+  {
+    id: "movies" as const,
+    title: "影像",
+    icon: Film,
+    accent: "text-retro-cyan border-retro-cyan/40 bg-retro-cyan/10",
+    description: "电影、剧集、动画与纪录片",
+  },
+  {
+    id: "music" as const,
+    title: "音乐",
+    icon: Music,
+    accent: "text-retro-amber border-retro-amber/40 bg-retro-amber/10",
+    description: "专辑、器乐与声音收藏",
+  },
+  {
+    id: "games" as const,
+    title: "游戏",
+    icon: Gamepad2,
+    accent: "text-retro-green border-retro-green/40 bg-retro-green/10",
+    description: "CRPG、独立游戏与交互叙事",
+  },
+];
+
+function stripMailto(value: string): string {
+  return value.replace(/^mailto:/i, "");
+}
+
+function formatDisplayUrl(url: string): string {
+  return url.replace(/^https?:\/\//i, "").replace(/\/$/, "");
+}
+
 export default function About() {
-  const { data: reviews, isLoading } = trpc.reviews.list.useQuery();
+  usePageTitle("精神世界");
 
-  // 按类别分组统计
-  const categoryStats = {
-    books: reviews?.filter(r => r.category === 'books').length || 0,
-    movies: reviews?.filter(r => r.category === 'movies').length || 0,
-    music: reviews?.filter(r => r.category === 'music').length || 0,
-    games: reviews?.filter(r => r.category === 'games').length || 0,
+  const site = getSiteConfig();
+  const reviews = getAllReviews();
+  const [copiedEmail, setCopiedEmail] = useState(false);
+
+  const contact = site.contact;
+  const emailAddress = contact?.email ? stripMailto(contact.email) : "";
+  const hasContact = Boolean(
+    emailAddress || contact?.github || contact?.twitter || contact?.website
+  );
+
+  const handleCopyEmail = async () => {
+    if (!emailAddress) return;
+    try {
+      await navigator.clipboard.writeText(emailAddress);
+      setCopiedEmail(true);
+      setTimeout(() => setCopiedEmail(false), 1800);
+    } catch {
+      // Clipboard may be unavailable
+    }
   };
-
-  // 最近每个类别的第一篇
-  const latestReviews = {
-    books: reviews?.filter(r => r.category === 'books')[0],
-    movies: reviews?.filter(r => r.category === 'movies')[0],
-    music: reviews?.filter(r => r.category === 'music')[0],
-    games: reviews?.filter(r => r.category === 'games')[0],
-  };
-
-  const categories = [
-    {
-      id: 'books',
-      title: '文字',
-      subtitle: 'Books & Articles',
-      icon: Book,
-      color: 'retro-green',
-      description: '互联网文章、电子书、散文随笔',
-      stats: categoryStats.books,
-      latest: latestReviews.books,
-    },
-    {
-      id: 'movies',
-      title: '视频',
-      subtitle: 'Movies & TV',
-      icon: Film,
-      color: 'retro-cyan',
-      description: '电影、电视剧、动漫、纪录片',
-      stats: categoryStats.movies,
-      latest: latestReviews.movies,
-    },
-    {
-      id: 'music',
-      title: '音乐',
-      subtitle: 'Music',
-      icon: Music,
-      color: 'retro-green-light',
-      description: '专辑、单曲、现场演出',
-      stats: categoryStats.music,
-      latest: latestReviews.music,
-    },
-    {
-      id: 'games',
-      title: '游戏',
-      subtitle: 'Video Games',
-      icon: Gamepad2,
-      color: 'retro-green',
-      description: '电子游戏、独立游戏、主机游戏',
-      stats: categoryStats.games,
-      latest: latestReviews.games,
-    },
-  ] as const;
 
   return (
-    <main className="flex-1 bg-retro-dark">
-      {/* Header */}
-      <div className="bg-retro-dark border-b-4 border-retro-green">
-        <div className="container py-12">
-          <h1 className="text-retro-green text-3xl md:text-4xl mb-4 leading-tight">
-            我的精神世界
-          </h1>
-          <p className="text-retro-green-light text-lg">
-            探索我对文字、视频、音乐和游戏的思考与感悟
-          </p>
-        </div>
-      </div>
+    <main className="py-10 md:py-14">
+      <div className="container space-y-10">
+        {hasContact && (
+          <section className="terminal-panel p-6 md:p-8">
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+              <div>
+                <h1 className="text-xl md:text-2xl font-bold text-retro-body">
+                  联系方式
+                </h1>
+                {contact?.note && (
+                  <p className="text-xs md:text-sm text-retro-green-light mt-1.5">
+                    {contact.note}
+                  </p>
+                )}
+              </div>
 
-      {/* Categories Grid */}
-      <div className="container py-12">
-        {isLoading ? (
-          <div className="text-center py-12">
-            <p className="text-retro-green text-xl">加载中...</p>
+              <div className="flex flex-wrap items-center gap-2.5 text-xs">
+                {emailAddress && (
+                  <div className="inline-flex items-center border border-retro-border bg-retro-dark">
+                    <a
+                      href={`mailto:${emailAddress}`}
+                      className="inline-flex items-center gap-2 px-3 py-2 text-retro-green-light hover:text-retro-green transition-colors"
+                    >
+                      <Mail size={14} className="text-retro-green" />
+                      <span>{emailAddress}</span>
+                    </a>
+                    <button
+                      type="button"
+                      onClick={handleCopyEmail}
+                      aria-label="复制邮箱地址"
+                      className="px-2.5 py-2 border-l border-retro-border text-retro-dim hover:text-retro-green transition-colors"
+                    >
+                      {copiedEmail ? (
+                        <Check size={13} className="text-retro-green" />
+                      ) : (
+                        <Copy size={13} />
+                      )}
+                    </button>
+                  </div>
+                )}
+
+                {contact?.github && (
+                  <a
+                    href={contact.github}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-2 px-3 py-2 border border-retro-border bg-retro-dark text-retro-green-light hover:text-retro-green hover:border-retro-green transition-colors"
+                  >
+                    <Github size={14} className="text-retro-green" />
+                    <span>{formatDisplayUrl(contact.github)}</span>
+                    <ArrowUpRight size={12} />
+                  </a>
+                )}
+
+                {contact?.twitter && (
+                  <a
+                    href={contact.twitter}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-2 px-3 py-2 border border-retro-border bg-retro-dark text-retro-green-light hover:text-retro-green hover:border-retro-green transition-colors"
+                  >
+                    <span>X / Twitter</span>
+                    <ArrowUpRight size={12} />
+                  </a>
+                )}
+
+                {contact?.website && (
+                  <a
+                    href={contact.website}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-2 px-3 py-2 border border-retro-border bg-retro-dark text-retro-green-light hover:text-retro-green hover:border-retro-green transition-colors"
+                  >
+                    <Globe size={14} className="text-retro-green" />
+                    <span>{formatDisplayUrl(contact.website)}</span>
+                    <ArrowUpRight size={12} />
+                  </a>
+                )}
+              </div>
+            </div>
+          </section>
+        )}
+
+        <section className="space-y-6">
+          <div className="flex items-baseline justify-between gap-4">
+            <h2 className="text-xl md:text-2xl font-bold text-retro-body">
+              精神世界
+            </h2>
+            <span className="text-xs text-retro-dim">
+              共 {reviews.length} 篇
+            </span>
           </div>
-        ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-            {categories.map((category) => {
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            {categories.map(category => {
               const Icon = category.icon;
+              const items = reviews.filter(r => r.category === category.id);
+              const latest = items[0];
+
               return (
                 <Link
                   key={category.id}
                   href={`/about/${category.id}`}
-                  className="block group"
+                  className="card-retro group flex flex-col justify-between"
                 >
-                  <div className="card-retro h-full">
-                    {/* Category Header */}
-                    <div className="flex items-start justify-between mb-6">
-                      <div className="flex items-center gap-4">
-                        <div className={`text-${category.color} bg-green-900/30 p-3 border-2 border-${category.color} rounded`}>
-                          <Icon size={32} />
+                  <div>
+                    <div className="flex items-center justify-between mb-3">
+                      <div className="flex items-center gap-3">
+                        <div className={`p-2.5 border ${category.accent}`}>
+                          <Icon size={20} />
                         </div>
-                        <div>
-                          <h2 className="text-retro-green text-2xl group-hover:text-retro-cyan transition-colors">
-                            {category.title}
-                          </h2>
-                          <p className="text-retro-green-light text-sm">
-                            {category.subtitle}
-                          </p>
-                        </div>
+                        <h3 className="text-lg font-bold text-retro-body group-hover:text-retro-green transition-colors">
+                          {category.title}
+                        </h3>
                       </div>
-                      <ArrowRight className="text-retro-cyan group-hover:translate-x-1 transition-transform" size={24} />
+
+                      <div className="flex items-center gap-2 text-xs text-retro-green-light">
+                        <span>{items.length} 篇</span>
+                        <ArrowRight
+                          size={15}
+                          className="text-retro-green group-hover:translate-x-1 transition-transform"
+                        />
+                      </div>
                     </div>
 
-                    {/* Description */}
-                    <p className="text-retro-green-light mb-4">
+                    <p className="text-xs md:text-sm text-retro-green-light mb-5">
                       {category.description}
                     </p>
+                  </div>
 
-                    {/* Stats */}
-                    <div className="flex items-center gap-2 text-retro-green border-t-2 border-green-900 pt-3">
-                      <span className="text-sm">{category.stats} 篇 review</span>
-                    </div>
-
-                    {/* Latest Review */}
-                    {category.latest && (
-                      <div className="mt-4 pt-4 border-t border-green-900">
-                        <p className="text-retro-green-light text-xs mb-1">最新</p>
-                        <p className="text-retro-green text-sm line-clamp-1">
-                          {category.latest.title}
-                        </p>
-                        {category.latest.rating > 0 && (
-                          <div className="flex items-center gap-1 mt-1">
-                            <span className="text-retro-cyan text-xs">
-                              ★ {category.latest.rating}/10
-                            </span>
-                          </div>
+                  {latest ? (
+                    <div className="pt-4 border-t border-retro-border bg-[#0d1210] -mx-5 -mb-5 p-4">
+                      <div className="flex items-center justify-between text-[11px] text-retro-dim mb-1">
+                        <span>最近收录</span>
+                        {latest.rating > 0 && (
+                          <span className="inline-flex items-center gap-1 text-retro-amber font-semibold">
+                            <Star size={11} className="fill-current" />
+                            {latest.rating}/10
+                          </span>
                         )}
                       </div>
-                    )}
-                  </div>
+                      <div className="text-sm font-semibold text-retro-body truncate">
+                        {latest.title}
+                      </div>
+                      <div className="text-xs text-retro-green-light line-clamp-1 mt-1">
+                        {latest.excerpt}
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="pt-4 border-t border-retro-border text-xs text-retro-dim">
+                      暂无条目
+                    </div>
+                  )}
                 </Link>
               );
             })}
           </div>
-        )}
-
-        {/* Footer Message */}
-        <div className="mt-16 text-center">
-          <p className="text-retro-green-light text-sm">
-            记录那些触动我的瞬间，分享我的思考
-          </p>
-        </div>
+        </section>
       </div>
     </main>
   );

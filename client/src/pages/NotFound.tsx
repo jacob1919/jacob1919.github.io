@@ -1,56 +1,25 @@
-import { Link } from 'wouter';
+import { usePageTitle } from "@/lib/usePageTitle";
+import { Link } from "wouter";
 
-/**
- * 404 Not Found Page - Retro 8-Bit Style
- */
 export default function NotFound() {
+  usePageTitle("404");
+
   return (
-    <div className="min-h-screen flex items-center justify-center bg-retro-dark grid-bg">
-      <div className="container max-w-2xl text-center">
-        {/* 404 Error Code */}
-        <h1 className="text-retro-green mb-6 text-7xl md:text-9xl">404</h1>
-
-        {/* Error Message */}
-        <h2 className="text-retro-green-light text-2xl md:text-3xl mb-4 font-mono">
-          PAGE NOT FOUND
-        </h2>
-
-        {/* Description */}
-        <p className="text-retro-green-light text-sm md:text-base mb-8 leading-relaxed max-w-md mx-auto">
-          The page you're looking for seems to have been lost in the digital void.
-          It might have been deleted, moved, or never existed in the first place.
-        </p>
-
-        {/* Retro ASCII Art */}
-        <div className="mb-8 text-retro-green text-xs font-mono whitespace-pre overflow-x-auto">
-          {`
-  ┌─────────────────┐
-  │  ERROR 404      │
-  │  NOT FOUND      │
-  │  ▓▓▓▓▓▓▓▓▓▓▓▓▓  │
-  └─────────────────┘
-          `}
+    <main className="py-20">
+      <div className="container max-w-md">
+        <div className="terminal-panel p-10 text-center space-y-5">
+          <div className="text-retro-amber text-xs font-semibold">404</div>
+          <h1 className="text-2xl font-bold text-retro-body">页面不存在</h1>
+          <div className="pt-2 flex items-center justify-center gap-3">
+            <Link href="/" className="btn-retro text-xs">
+              返回首页
+            </Link>
+            <Link href="/blog" className="btn-retro-outline text-xs">
+              浏览文章
+            </Link>
+          </div>
         </div>
-
-        {/* Action Buttons */}
-        <div className="flex flex-col sm:flex-row gap-4 justify-center">
-          <Link href="/">
-            <a className="btn-retro">
-              RETURN HOME
-            </a>
-          </Link>
-          <Link href="/blog">
-            <a className="btn-retro-outline">
-              BROWSE BLOG
-            </a>
-          </Link>
-        </div>
-
-        {/* Footer Message */}
-        <p className="mt-12 text-retro-cyan text-xs font-mono">
-          &gt; ERROR CODE: 404 | STATUS: PIXEL LOST
-        </p>
       </div>
-    </div>
+    </main>
   );
 }

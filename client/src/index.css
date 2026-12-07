@@ -1,18 +1,17 @@
 @import "tailwindcss";
-@import "tw-animate-css";
 
 /* Maple Mono Font */
 @font-face {
-  font-family: 'Maple Mono';
-  src: url('/fonts/MapleMono.ttf') format('truetype');
+  font-family: "Maple Mono";
+  src: url("./assets/fonts/MapleMono.ttf") format("truetype");
   font-weight: 100 900;
   font-style: normal;
   font-display: swap;
 }
 
 @font-face {
-  font-family: 'Maple Mono';
-  src: url('/fonts/MapleMono-Italic.ttf') format('truetype');
+  font-family: "Maple Mono";
+  src: url("./assets/fonts/MapleMono-Italic.ttf") format("truetype");
   font-weight: 100 900;
   font-style: italic;
   font-display: swap;
@@ -20,61 +19,62 @@
 
 @custom-variant dark (&:is(.dark *));
 
-/* 8-Bit Retro Green Screen Color Variables */
+/* ==========================================================================
+   Refined Phosphor Terminal Palette
+   Warm charcoal CRT surface + comfortable sage-white reading text +
+   controlled P31 phosphor green & P3 amber accents.
+   ========================================================================== */
 :root {
-  /* Retro 8-Bit Green Screen Colors */
-  --retro-dark: #0a0e27;
-  --retro-green: #00ff41;
-  --retro-green-light: #00ff88;
-  --retro-green-dark: #003300;
-  --retro-cyan: #00ffff;
-  --retro-grid: #003300;
-  
-  /* Semantic Colors */
-  --primary: #00ff41;
-  --primary-foreground: #0a0e27;
-  --sidebar-primary: #00ff41;
-  --sidebar-primary-foreground: #0a0e27;
-  --chart-1: #00ff41;
-  --chart-2: #00ff88;
-  --chart-3: #00ffff;
-  --chart-4: #00ff41;
-  --chart-5: #00ff88;
-  --radius: 0px;
-  --background: #0a0e27;
-  --foreground: #00ff41;
-  --card: #0a0e27;
-  --card-foreground: #00ff41;
-  --popover: #0a0e27;
-  --popover-foreground: #00ff41;
-  --secondary: #003300;
-  --secondary-foreground: #00ff88;
-  --muted: #003300;
-  --muted-foreground: #00ff88;
-  --accent: #00ffff;
-  --accent-foreground: #0a0e27;
-  --destructive: #ff0000;
-  --destructive-foreground: #0a0e27;
-  --border: #003300;
-  --input: #003300;
-  --ring: #00ffff;
-  --sidebar: #0a0e27;
-  --sidebar-foreground: #00ff41;
-  --sidebar-accent: #00ffff;
-  --sidebar-accent-foreground: #0a0e27;
-  --sidebar-border: #003300;
-  --sidebar-ring: #00ffff;
+  --bg-base: #0b0f0d;
+  --bg-surface: #111714;
+  --bg-elevated: #17201b;
+
+  --text-body: #d8e6df;
+  --text-secondary: #8ca899;
+  --text-dim: #587063;
+
+  --retro-dark: #0b0f0d;
+  --retro-green: #39d98a;
+  --retro-green-light: #8ca899;
+  --retro-green-dark: #192820;
+  --retro-amber: #f5a623;
+  --retro-cyan: #38bdf8;
+  --retro-border: #223028;
+
+  --radius: 2px;
+  --background: var(--bg-base);
+  --foreground: var(--text-body);
+  --card: var(--bg-surface);
+  --card-foreground: var(--text-body);
+  --popover: var(--bg-surface);
+  --popover-foreground: var(--text-body);
+  --primary: var(--retro-green);
+  --primary-foreground: #08120d;
+  --secondary: var(--bg-elevated);
+  --secondary-foreground: var(--text-secondary);
+  --muted: var(--bg-elevated);
+  --muted-foreground: var(--text-secondary);
+  --accent: var(--retro-amber);
+  --accent-foreground: #0b0f0d;
+  --destructive: #ef4444;
+  --destructive-foreground: #ffffff;
+  --border: var(--retro-border);
+  --input: var(--retro-border);
+  --ring: var(--retro-green);
 }
 
 @theme inline {
-  --color-retro-dark: #0a0e27;
-  --color-retro-green: #00ff41;
-  --color-retro-green-light: #00ff88;
-  --color-retro-cyan: #00ffff;
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
+  --color-retro-dark: var(--retro-dark);
+  --color-retro-surface: var(--bg-surface);
+  --color-retro-elevated: var(--bg-elevated);
+  --color-retro-body: var(--text-body);
+  --color-retro-dim: var(--text-dim);
+  --color-retro-green: var(--retro-green);
+  --color-retro-green-light: var(--retro-green-light);
+  --color-retro-amber: var(--retro-amber);
+  --color-retro-cyan: var(--retro-cyan);
+  --color-retro-border: var(--retro-border);
+
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -94,104 +94,86 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
-  --color-chart-1: var(--chart-1);
-  --color-chart-2: var(--chart-2);
-  --color-chart-3: var(--chart-3);
-  --color-chart-4: var(--chart-4);
-  --color-chart-5: var(--chart-5);
-  --color-sidebar: var(--sidebar);
-  --color-sidebar-foreground: var(--sidebar-foreground);
-  --color-sidebar-primary: var(--sidebar-primary);
-  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-  --color-sidebar-accent: var(--sidebar-accent);
-  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-  --color-sidebar-border: var(--sidebar-border);
-  --color-sidebar-ring: var(--sidebar-ring);
 }
 
 @layer base {
   * {
     @apply border-border outline-ring/50;
   }
-  
+
+  html {
+    scroll-behavior: smooth;
+    color-scheme: dark;
+  }
+
   body {
-    @apply bg-background text-foreground;
-    font-family: 'Maple Mono', 'VT323', 'Courier New', monospace;
-    background-image:
-      repeating-linear-gradient(
-        0deg,
-        rgba(0, 255, 65, 0.02) 0px,
-        rgba(0, 255, 65, 0.02) 1px,
-        transparent 1px,
-        transparent 2px
-      );
-    background-size: 100% 2px;
+    background-color: var(--bg-base);
+    color: var(--text-body);
+    font-family: "Maple Mono", "JetBrains Mono", "Fira Code", "Consolas", monospace;
+    font-feature-settings: "calt" 1, "liga" 1;
+    -webkit-font-smoothing: antialiased;
+    background-image: radial-gradient(
+      rgba(57, 217, 138, 0.045) 1px,
+      transparent 0
+    );
+    background-size: 24px 24px;
   }
 
-  h1, h2, h3, h4, h5, h6 {
-    font-family: 'Maple Mono', 'VT323', 'Courier New', monospace;
-    letter-spacing: 0.05em;
-    font-weight: 600;
+  ::selection {
+    background: rgba(57, 217, 138, 0.25);
+    color: #ffffff;
   }
 
-  h1 {
-    @apply text-xl md:text-2xl;
-    font-size: clamp(1.1rem, 2.5vw, 1.5rem);
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    font-family: "Maple Mono", monospace;
+    color: var(--text-body);
+    letter-spacing: -0.01em;
+    font-weight: 700;
   }
 
-  h2 {
-    @apply text-lg md:text-xl;
-    font-size: clamp(1rem, 2vw, 1.25rem);
-  }
-
-  h3 {
-    @apply text-base md:text-lg;
-    font-size: clamp(0.95rem, 1.5vw, 1.1rem);
-  }
-  
   button:not(:disabled),
   [role="button"]:not([aria-disabled="true"]),
-  [type="button"]:not(:disabled),
-  [type="submit"]:not(:disabled),
-  [type="reset"]:not(:disabled),
-  a[href],
-  select:not(:disabled),
-  input[type="checkbox"]:not(:disabled),
-  input[type="radio"]:not(:disabled) {
+  a[href] {
     @apply cursor-pointer;
   }
-  
-  /* Pixel-perfect borders */
-  input, textarea, select {
-    @apply border-2 border-green-900 bg-retro-dark text-retro-green;
+
+  input,
+  textarea,
+  select {
+    background-color: var(--bg-surface);
+    color: var(--text-body);
+    border: 1px solid var(--retro-border);
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
   }
-  
-  input:focus, textarea:focus, select:focus {
-    @apply outline-none border-retro-cyan ring-2 ring-retro-cyan;
+
+  input:focus,
+  textarea:focus,
+  select:focus {
+    outline: none;
+    border-color: var(--retro-green);
+    box-shadow: 0 0 0 2px rgba(57, 217, 138, 0.15);
   }
 }
 
 @layer components {
-  /**
-   * Custom container utility that centers content and adds responsive padding.
-   */
   .container {
     width: 100%;
+    max-width: 1080px;
     margin-left: auto;
     margin-right: auto;
-    padding-left: 1rem;
-    padding-right: 1rem;
-  }
-
-  .flex {
-    min-height: 0;
-    min-width: 0;
+    padding-left: 1.25rem;
+    padding-right: 1.25rem;
   }
 
   @media (min-width: 640px) {
     .container {
-      padding-left: 1.5rem;
-      padding-right: 1.5rem;
+      padding-left: 1.75rem;
+      padding-right: 1.75rem;
     }
   }
 
@@ -199,197 +181,160 @@
     .container {
       padding-left: 2rem;
       padding-right: 2rem;
-      max-width: 1280px;
     }
   }
-  
-  /* Retro 8-Bit Pixel Borders */
-  .pixel-border {
-    @apply border-2 border-retro-green;
-    box-shadow: 
-      inset 0 0 0 1px var(--retro-green-dark),
-      inset 1px 1px 0 0 var(--retro-green-light);
+
+  .terminal-panel {
+    background-color: var(--bg-surface);
+    border: 1px solid var(--retro-border);
+    box-shadow: 0 4px 20px -4px rgba(0, 0, 0, 0.5);
   }
-  
-  .pixel-border-thick {
-    @apply border-4 border-retro-green;
-    box-shadow: 
-      inset 0 0 0 2px var(--retro-green-dark),
-      inset 2px 2px 0 0 var(--retro-green-light);
+
+  .card-retro {
+    background-color: var(--bg-surface);
+    border: 1px solid var(--retro-border);
+    padding: 1.375rem;
+    transition:
+      border-color 0.18s ease,
+      transform 0.18s ease,
+      background-color 0.18s ease,
+      box-shadow 0.18s ease;
   }
-  
-  /* Retro Button Styles */
+
+  .card-retro:hover {
+    background-color: var(--bg-elevated);
+    border-color: rgba(57, 217, 138, 0.55);
+    transform: translateY(-2px);
+    box-shadow:
+      0 8px 24px -8px rgba(0, 0, 0, 0.65),
+      0 0 0 1px rgba(57, 217, 138, 0.15);
+  }
+
   .btn-retro {
-    @apply px-6 py-3 font-bold text-retro-dark bg-retro-green border-2 border-retro-green;
-    font-family: 'Maple Mono', 'VT323', monospace;
-    letter-spacing: 0.05em;
-    transition: all 0.1s ease;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    padding: 0.55rem 1.15rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: #08120d;
+    background-color: var(--retro-green);
+    border: 1px solid var(--retro-green);
+    transition: all 0.15s ease;
   }
 
   .btn-retro:hover {
-    @apply bg-retro-green-light border-retro-green-light;
-    transform: translate(-2px, -2px);
-    box-shadow: 2px 2px 0 var(--retro-green-dark);
-  }
-
-  .btn-retro:active {
-    transform: translate(0, 0);
-    box-shadow: 0 0 0 var(--retro-green-dark);
+    background-color: #52e59b;
+    border-color: #52e59b;
+    box-shadow: 0 0 16px rgba(57, 217, 138, 0.3);
   }
 
   .btn-retro-outline {
-    @apply px-6 py-3 font-bold text-retro-green bg-transparent border-2 border-retro-green;
-    font-family: 'Maple Mono', 'VT323', monospace;
-    letter-spacing: 0.05em;
-    transition: all 0.1s ease;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    padding: 0.55rem 1.15rem;
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: var(--text-body);
+    background-color: var(--bg-surface);
+    border: 1px solid var(--retro-border);
+    transition: all 0.15s ease;
   }
-  
+
   .btn-retro-outline:hover {
-    @apply bg-retro-green text-retro-dark border-retro-green;
+    color: var(--retro-green);
+    border-color: var(--retro-green);
+    background-color: rgba(57, 217, 138, 0.08);
   }
-  
-  /* Retro Card */
-  .card-retro {
-    @apply bg-retro-dark border-2 border-retro-green p-6;
-    box-shadow: 
-      inset 0 0 0 1px var(--retro-green-dark),
-      4px 4px 0 rgba(0, 255, 65, 0.3);
+
+  .tag-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.15rem 0.55rem;
+    font-size: 0.75rem;
+    color: var(--text-secondary);
+    background-color: rgba(57, 217, 138, 0.06);
+    border: 1px solid var(--retro-border);
+    transition: all 0.15s ease;
   }
-  
-  .card-retro:hover {
-    box-shadow: 
-      inset 0 0 0 1px var(--retro-green-dark),
-      6px 6px 0 rgba(0, 255, 65, 0.5);
+
+  .tag-pill:hover {
+    color: var(--retro-green);
+    border-color: rgba(57, 217, 138, 0.5);
+    background-color: rgba(57, 217, 138, 0.12);
   }
-  
-  /* Scan line effect */
-  .scanlines {
-    position: relative;
-  }
-  
-  .scanlines::after {
-    content: '';
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    background-image: 
-      repeating-linear-gradient(
-        0deg,
-        rgba(0, 255, 65, 0.03) 0px,
-        rgba(0, 255, 65, 0.03) 1px,
-        transparent 1px,
-        transparent 2px
-      );
-    background-size: 100% 2px;
-    pointer-events: none;
-  }
-  
-  /* Grid background pattern */
-  .grid-bg {
-    background-image: 
-      linear-gradient(0deg, transparent 24%, rgba(0, 255, 65, 0.05) 25%, rgba(0, 255, 65, 0.05) 26%, transparent 27%, transparent 74%, rgba(0, 255, 65, 0.05) 75%, rgba(0, 255, 65, 0.05) 76%, transparent 77%, transparent),
-      linear-gradient(90deg, transparent 24%, rgba(0, 255, 65, 0.05) 25%, rgba(0, 255, 65, 0.05) 26%, transparent 27%, transparent 74%, rgba(0, 255, 65, 0.05) 75%, rgba(0, 255, 65, 0.05) 76%, transparent 77%, transparent);
-    background-size: 40px 40px;
-  }
-  
-  /* Retro text effect */
-  .text-retro-glow {
-    @apply text-retro-green;
-    text-shadow: 0 0 10px rgba(0, 255, 65, 0.5);
-  }
-  
-  /* Retro link */
+
   .link-retro {
-    @apply text-retro-green-light underline;
-    transition: all 0.1s ease;
+    color: var(--text-secondary);
+    transition: color 0.15s ease;
   }
-  
+
   .link-retro:hover {
-    @apply text-retro-cyan;
-    text-shadow: 0 0 10px rgba(0, 255, 255, 0.5);
+    color: var(--retro-green);
   }
 }
 
-@layer utilities {
-  /* Utility classes for retro colors */
-
-
-  .bg-retro-green {
-    background-color: #00ff41;
-  }
-
-  .bg-retro-green-light {
-    background-color: #00ff88;
-  }
-
-  .bg-retro-cyan {
-    background-color: #00ffff;
-  }
-
-  .text-retro-green {
-    color: #00ff41;
-  }
-
-  .text-retro-green-light {
-    color: #00ff88;
-  }
-
-  .text-retro-cyan {
-    color: #00ffff;
-  }
-
-  .border-retro-green {
-    border-color: #00ff41;
-  }
-
-
-
-  .border-retro-cyan {
-    border-color: #00ffff;
-  }
-}
-
-/* Markdown Content Styles */
+/* ==========================================================================
+   Long-form Markdown Reading Typography (.retro-markdown)
+   ========================================================================== */
 .retro-markdown {
-  @apply text-retro-green;
-  line-height: 1.8;
+  color: var(--text-body);
+  font-size: 1rem;
+  line-height: 1.85;
+  word-break: break-word;
+  max-width: 72ch;
 }
 
 .retro-markdown h1,
 .retro-markdown h2,
 .retro-markdown h3,
-.retro-markdown h4,
-.retro-markdown h5,
-.retro-markdown h6 {
-  font-family: 'Maple Mono', 'Press Start 2P', cursive;
-  letter-spacing: 0.05em;
-  font-weight: 600;
-  margin-top: 1.5em;
+.retro-markdown h4 {
+  color: #eef6f2;
+  font-weight: 700;
+  margin-top: 2.25em;
   margin-bottom: 0.75em;
-  line-height: 1.3;
+  line-height: 1.35;
+  scroll-margin-top: 5rem;
 }
 
 .retro-markdown h1 {
-  font-size: clamp(1.1rem, 2.5vw, 1.5rem);
+  font-size: 1.65rem;
+  padding-bottom: 0.4rem;
+  border-bottom: 1px solid var(--retro-border);
 }
 
 .retro-markdown h2 {
-  font-size: clamp(1rem, 2vw, 1.25rem);
+  font-size: 1.35rem;
+  padding-bottom: 0.35rem;
+  border-bottom: 1px dashed var(--retro-border);
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.retro-markdown h2::before {
+  content: "##";
+  color: var(--retro-green);
+  font-size: 0.9em;
+  opacity: 0.85;
 }
 
 .retro-markdown h3 {
-  font-size: clamp(0.95rem, 1.5vw, 1.1rem);
+  font-size: 1.125rem;
+  color: var(--retro-green);
 }
 
 .retro-markdown p {
-  margin-bottom: 1em;
+  margin-bottom: 1.25em;
 }
 
 .retro-markdown ul,
 .retro-markdown ol {
-  margin: 1em 0;
+  margin: 1.1em 0;
   padding-left: 1.5em;
 }
 
@@ -397,276 +342,96 @@
   list-style-type: disc;
 }
 
-.retro-markdown ul ul {
-  list-style-type: circle;
-}
-
-.retro-markdown ul ul ul {
-  list-style-type: square;
-}
-
 .retro-markdown ol {
   list-style-type: decimal;
 }
 
 .retro-markdown li {
-  margin: 0.5em 0;
-  position: relative;
+  margin: 0.4em 0;
 }
 
 .retro-markdown li::marker {
-  color: #00ff41;
-}
-
-/* 修复列表圆点显示 */
-.retro-markdown ul > li {
-  list-style: disc;
-  list-style-position: outside;
-  padding-left: 0.5em;
+  color: var(--retro-green);
 }
 
 .retro-markdown blockquote {
-  border-left: 3px solid #00ff41;
-  padding-left: 1rem;
-  margin: 1em 0;
-  color: #00ff88;
-  font-style: italic;
-  background: rgba(0, 255, 65, 0.05);
-  padding: 0.75rem 1rem;
-  border-radius: 4px;
-}
-
-.retro-markdown code {
-  font-family: 'Maple Mono', 'Fira Code', 'Consolas', 'Courier New', monospace;
-  background: rgba(0, 255, 65, 0.1);
-  padding: 0.2em 0.4em;
-  border-radius: 3px;
-  font-size: 0.9em;
-  color: #00ffff;
-}
-
-.retro-markdown pre {
-  background: #001a00;
-  border: 2px solid #00ff41;
-  border-radius: 4px;
-  padding: 0;
-  overflow-x: auto;
-  margin: 1em 0;
-  position: relative;
-}
-
-.retro-markdown pre code {
-  background: transparent;
-  padding: 1rem;
-  border: none;
-  color: inherit;
-  font-size: 0.875rem;
-  display: block;
-  white-space: pre;
-  overflow-x: auto;
-  line-height: 1.5;
-}
-
-/* 代码高亮样式 */
-.retro-markdown pre code.hljs {
-  display: block;
-  padding: 1rem;
-  white-space: pre;
-  overflow-x: auto;
-}
-
-/* 带行号的代码块 */
-.retro-markdown pre.hljs {
-  position: relative;
-  padding-left: 0;
-}
-
-.retro-markdown pre .hljs {
-  display: block;
-  padding: 1rem;
-  overflow-x: auto;
-}
-
-/* 内联代码样式 */
-.retro-markdown .inline-code {
-  font-family: 'Maple Mono', 'Fira Code', 'Consolas', 'Courier New', monospace;
-  background: rgba(0, 255, 65, 0.15);
-  padding: 0.2em 0.4em;
-  border-radius: 3px;
-  font-size: 0.9em;
-  color: #00ffff;
-  border: 1px solid rgba(0, 255, 65, 0.3);
-}
-
-/* react-syntax-highlighter 自定义样式覆盖 */
-.retro-markdown .syntax-highlighter {
-  background: #0a0e27 !important;
-  border: 2px solid #00ff41 !important;
-  border-radius: 4px;
-  margin: 0.25em 0;
-}
-
-.retro-markdown .syntax-highlighter code {
-  font-family: 'Maple Mono', 'Fira Code', 'Consolas', 'Courier New', monospace !important;
-  line-height: 1.5 !important;
-}
-
-/* 针对 oneDark 主题的颜色覆盖 */
-.retro-markdown .syntax-highlighter .token.comment,
-.retro-markdown .syntax-highlighter .token.prolog,
-.retro-markdown .syntax-highlighter .token.doctype,
-.retro-markdown .syntax-highlighter .token.cdata {
-  color: #00ff88;
-}
-
-.retro-markdown .syntax-highlighter .token.punctuation {
-  color: #00ff41;
-}
-
-.retro-markdown .syntax-highlighter .token.property,
-.retro-markdown .syntax-highlighter .token.tag,
-.retro-markdown .syntax-highlighter .token.boolean,
-.retro-markdown .syntax-highlighter .token.number,
-.retro-markdown .syntax-highlighter .token.constant,
-.retro-markdown .syntax-highlighter .token.symbol {
-  color: #ff9900;
-}
-
-.retro-markdown .syntax-highlighter .token.selector,
-.retro-markdown .syntax-highlighter .token.attr-name,
-.retro-markdown .syntax-highlighter .token.string,
-.retro-markdown .token.char,
-.retro-markdown .syntax-highlighter .token.builtin,
-.retro-markdown .syntax-highlighter .token.inserted {
-  color: #ffff00;
-}
-
-.retro-markdown .syntax-highlighter .token.operator,
-.retro-markdown .syntax-highlighter .token.entity,
-.retro-markdown .syntax-highlighter .token.url,
-.retro-markdown .syntax-highlighter .token.variable {
-  color: #00ffff;
-}
-
-.retro-markdown .syntax-highlighter .token.keyword,
-.retro-markdown .syntax-highlighter .token.atrule,
-.retro-markdown .syntax-highlighter .token.function {
-  color: #ff00ff;
-}
-
-/* 确保 pre 标签不影响内部结构 */
-.retro-markdown pre {
-  margin: 0;
-  padding: 0;
-  background: transparent;
-  border: none;
-}
-
-.retro-markdown pre code {
-  display: block;
-  white-space: pre;
-  font-family: 'Maple Mono', 'Fira Code', 'Consolas', 'Courier New', monospace;
-}
-
-.retro-markdown .hljs {
-  color: #00ff41;
-  background: #001a00;
-}
-
-.retro-markdown .hljs-comment,
-.retro-markdown .hljs-quote {
-  color: #00ff88;
+  border-left: 3px solid var(--retro-amber);
+  background: rgba(245, 166, 35, 0.05);
+  color: #c9d9d0;
+  padding: 0.85rem 1.25rem;
+  margin: 1.5em 0;
   font-style: italic;
 }
 
-.retro-markdown .hljs-keyword,
-.retro-markdown .hljs-selector-tag,
-.retro-markdown .hljs-literal,
-.retro-markdown .hljs-type {
-  color: #00ffff;
+.retro-markdown blockquote p:last-child {
+  margin-bottom: 0;
 }
 
-.retro-markdown .hljs-string,
-.retro-markdown .hljs-title,
-.retro-markdown .hljs-name {
-  color: #ffff00;
-}
-
-.retro-markdown .hljs-number,
-.retro-markdown .hljs-symbol {
-  color: #ff9900;
-}
-
-.retro-markdown .hljs-attr,
-.retro-markdown .hljs-variable,
-.retro-markdown .hljs-template-variable {
-  color: #ff6600;
-}
-
-.retro-markdown .hljs-built_in,
-.retro-markdown .hljs-builtin-name {
-  color: #ff00ff;
-}
-
-.retro-markdown .hljs-function {
-  color: #00ff88;
-}
-
-.retro-markdown .hljs-class {
-  color: #ff9900;
-}
-
-.retro-markdown .hljs-regexp {
-  color: #ff0066;
+.retro-markdown .inline-code,
+.retro-markdown :not(pre) > code {
+  font-family: "Maple Mono", monospace;
+  background: rgba(56, 189, 248, 0.1);
+  color: var(--retro-cyan);
+  border: 1px solid rgba(56, 189, 248, 0.22);
+  padding: 0.15em 0.4em;
+  border-radius: 3px;
+  font-size: 0.875em;
 }
 
 .retro-markdown a {
-  color: #00ff88;
+  color: var(--retro-green);
   text-decoration: underline;
-  transition: color 0.15s ease;
+  text-underline-offset: 4px;
+  text-decoration-color: rgba(57, 217, 138, 0.4);
+  transition: color 0.15s ease, text-decoration-color 0.15s ease;
 }
 
 .retro-markdown a:hover {
-  color: #00ffff;
+  color: var(--retro-cyan);
+  text-decoration-color: var(--retro-cyan);
 }
 
 .retro-markdown img {
   max-width: 100%;
   height: auto;
-  border-radius: 4px;
-  margin: 1em 0;
+  border: 1px solid var(--retro-border);
 }
 
 .retro-markdown table {
   width: 100%;
   border-collapse: collapse;
-  margin: 1em 0;
+  font-size: 0.925rem;
 }
 
 .retro-markdown th,
 .retro-markdown td {
-  border: 1px solid #00ff41;
-  padding: 0.5em 1em;
+  border: 1px solid var(--retro-border);
+  padding: 0.65rem 0.9rem;
   text-align: left;
 }
 
 .retro-markdown th {
-  background: rgba(0, 255, 65, 0.1);
-  font-weight: 700;
+  background: var(--bg-surface);
+  color: var(--retro-green);
+  font-weight: 600;
+}
+
+.retro-markdown tr:nth-child(even) td {
+  background: rgba(255, 255, 255, 0.015);
 }
 
 .retro-markdown hr {
   border: none;
-  border-top: 2px solid #00ff41;
-  margin: 2em 0;
+  border-top: 1px dashed var(--retro-border);
+  margin: 2.5em 0;
 }
 
 .retro-markdown strong {
   font-weight: 700;
-  color: #00ffff;
+  color: #ffffff;
 }
 
 .retro-markdown em {
   font-style: italic;
-  color: #00ff88;
+  color: var(--text-secondary);
 }

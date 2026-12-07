@@ -1,86 +1,78 @@
 /**
- * INPUT: 无外部依赖，使用自身定义的页面组件
- * OUTPUT: 渲染带路由的应用结构（导航+内容+页脚）
- * POS: 应用根组件，路由与全局布局中心
- *
- * 一旦我被更新，务必更新我的开头注释以及 client/MEMORY.md
+ * INPUT: 懒加载页面组件, Navigation, Footer, ErrorBoundary
+ * OUTPUT: 渲染支持 GitHub Pages 子路径与自动回顶的 SPA 布局
+ * POS: 应用根组件与路由中心
  */
 
-import { Toaster } from "@/components/ui/sonner";
-import { TooltipProvider } from "@/components/ui/tooltip";
-import NotFound from "@/pages/NotFound";
-import { Route, Switch } from "wouter";
+import { lazy, Suspense, useEffect } from "react";
+import { Route, Router as WouterRouter, Switch, useLocation } from "wouter";
 import ErrorBoundary from "./components/ErrorBoundary";
 import Footer from "./components/Footer";
 import Navigation from "./components/Navigation";
-import { ThemeProvider } from "./contexts/ThemeContext";
-import { LanguageProvider } from "./contexts/LanguageContext";
 import Home from "./pages/Home";
-import Blog from "./pages/Blog";
-import ArticleDetail from "./pages/ArticleDetail";
-import Tags from "./pages/Tags";
-import Search from "./pages/Search";
-import Files from "./pages/Files";
-import Documents from "./pages/Documents";
-import DbArticleDetail from "./pages/DbArticleDetail";
-import ArticleManager from "./pages/ArticleManager";
-import ArticleEditor from "./pages/ArticleEditor";
-import About from "./pages/About";
-import AboutCategory from "./pages/AboutCategory";
-import AboutReviewDetail from "./pages/AboutReviewDetail";
+import NotFound from "./pages/NotFound";
 
-function Router() {
-  // make sure to consider if you need authentication for certain routes
+const Blog = lazy(() => import("./pages/Blog"));
+const ArticleDetail = lazy(() => import("./pages/ArticleDetail"));
+const Tags = lazy(() => import("./pages/Tags"));
+const Search = lazy(() => import("./pages/Search"));
+const About = lazy(() => import("./pages/About"));
+const AboutCategory = lazy(() => import("./pages/AboutCategory"));
+const AboutReviewDetail = lazy(() => import("./pages/AboutReviewDetail"));
+
+const BASE_PATH = import.meta.env.BASE_URL.replace(/\/$/, "");
+
+function ScrollToTop() {
+  const [location] = useLocation();
+
+  useEffect(() => {
+    if (!window.location.hash) {
+      window.scrollTo({ top: 0, left: 0, behavior: "instant" as ScrollBehavior });
+    }
+  }, [location]);
+
+  return null;
+}
+
+function PageFallback() {
   return (
-    <Switch>
-      <Route path={"/"} component={Home} />
-      <Route path={"/blog"} component={Tags} />
-      <Route path={"/blog/:id"} component={ArticleDetail} />
-      <Route path={"/tags"} component={Tags} />
-      <Route path={"/search"} component={Search} />
-      <Route path={"/documents"} component={Documents} />
-      <Route path={"/files"} component={Files} />
-      <Route path={"/article/:slug"} component={DbArticleDetail} />
-      <Route path={"/about"} component={About} />
-      <Route path={"/about/:category"} component={AboutCategory} />
-      <Route path={"/about/:category/:slug"} component={AboutReviewDetail} />
-      <Route path={"/manage"} component={ArticleManager} />
-      <Route path={"/editor"} component={ArticleEditor} />
-      <Route path={"/editor/:id"} component={ArticleEditor} />
-      <Route path={"/404"} component={NotFound} />
-      {/* Final fallback route */}
-      <Route component={NotFound} />
-    </Switch>
+    <div className="container py-20 text-xs text-retro-dim">Loading...</div>
   );
 }
 
-function App() {
+function Routes() {
+  return (
+    <Suspense fallback={<PageFallback />}>
+      <Switch>
+        <Route path="/" component={Home} />
+        <Route path="/blog" component={Blog} />
+        <Route path="/blog/:slug" component={ArticleDetail} />
+        <Route path="/article/:slug" component={ArticleDetail} />
+        <Route path="/tags" component={Tags} />
+        <Route path="/search" component={Search} />
+        <Route path="/about" component={About} />
+        <Route path="/about/:category" component={AboutCategory} />
+        <Route path="/about/:category/:slug" component={AboutReviewDetail} />
+        <Route path="/404" component={NotFound} />
+        <Route component={NotFound} />
+      </Switch>
+    </Suspense>
+  );
+}
+
+export default function App() {
   return (
     <ErrorBoundary>
-      <LanguageProvider>
-        <ThemeProvider
-          defaultTheme="dark"
-          // switchable
-        >
-          <TooltipProvider>
-            <Toaster />
-            <div className="flex flex-col min-h-screen bg-retro-dark text-retro-green">
-              {/* Navigation */}
-              <Navigation />
-              
-              {/* Main Content */}
-              <main className="flex-1">
-                <Router />
-              </main>
-              
-              {/* Footer */}
-              <Footer />
-            </div>
-          </TooltipProvider>
-        </ThemeProvider>
-      </LanguageProvider>
+      <WouterRouter base={BASE_PATH}>
+        <ScrollToTop />
+        <div className="flex flex-col min-h-screen bg-retro-dark text-retro-body">
+          <Navigation />
+          <div className="flex-1">
+            <Routes />
+          </div>
+          <Footer />
+        </div>
+      </WouterRouter>
     </ErrorBoundary>
   );
 }
-
-export default App;
