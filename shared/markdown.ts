@@ -89,7 +89,12 @@ export function normalizeDate(rawDate: unknown): string {
     return rawDate.toISOString().slice(0, 10);
   }
   if (typeof rawDate === "string" && rawDate.trim()) {
-    return rawDate.trim().slice(0, 10);
+    const trimmed = rawDate.trim();
+    const match = trimmed.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+    if (match) {
+      return `${match[1]}-${match[2].padStart(2, "0")}-${match[3].padStart(2, "0")}`;
+    }
+    return trimmed.slice(0, 10);
   }
   return new Date().toISOString().slice(0, 10);
 }
