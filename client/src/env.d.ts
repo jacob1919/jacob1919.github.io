@@ -6,10 +6,12 @@ declare module "virtual:blog-content" {
     PostItem,
     ReviewItem,
     SiteConfig,
+    StatusMachine,
   } from "@shared/types";
 
   export const siteConfig: SiteConfig;
   export const categories: CategoryConfig[];
+  export const statusMachine: StatusMachine;
   export const posts: PostItem[];
   export const reviews: ReviewItem[];
 }

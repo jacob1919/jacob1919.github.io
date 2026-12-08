@@ -37,5 +37,6 @@ client/
 | `pages/About.tsx` | 精神世界与联系 | 顶部联系方式区块 + 文字/影像/音乐/游戏四大分类 |
 | `pages/AboutCategory.tsx` | 分类列表 | 单类测评列表（按时间/评分排序，非法分类返回 404） |
 | `pages/AboutReviewDetail.tsx` | 测评详情 | 作品评分、年份、创作者、可选封面与正文阅读 |
+| `pages/StatusMachine.tsx` | 状态机可视化 | SVG 有限状态自动机图、节点检查器、迁移 Diff、自动回放与分维度迁移日志 |
 | `components/MarkdownRenderer.tsx` | 渲染器 | `PrismLight` 按需高亮、代码复制、响应式表格与去重标题锚点 |
 | `components/TableOfContents.tsx` | 目录 | 基于 `shared/markdown.ts` 自动生成与正文一致的章节目录 |

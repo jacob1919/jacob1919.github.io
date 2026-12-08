@@ -19,6 +19,7 @@ const Search = lazy(() => import("./pages/Search"));
 const About = lazy(() => import("./pages/About"));
 const AboutCategory = lazy(() => import("./pages/AboutCategory"));
 const AboutReviewDetail = lazy(() => import("./pages/AboutReviewDetail"));
+const StatusMachine = lazy(() => import("./pages/StatusMachine"));
 
 const BASE_PATH = import.meta.env.BASE_URL.replace(/\/$/, "");
 
@@ -53,6 +54,7 @@ function Routes() {
         <Route path="/about" component={About} />
         <Route path="/about/:category" component={AboutCategory} />
         <Route path="/about/:category/:slug" component={AboutReviewDetail} />
+        <Route path="/status" component={StatusMachine} />
         <Route path="/404" component={NotFound} />
         <Route component={NotFound} />
       </Switch>

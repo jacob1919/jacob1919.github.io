@@ -9,6 +9,7 @@ const navItems = [
   { label: "文章", href: "/blog" },
   { label: "标签", href: "/tags" },
   { label: "精神世界", href: "/about" },
+  { label: "状态", href: "/status" },
 ];
 
 export default function Navigation() {

@@ -4,15 +4,13 @@
   "theme": {
     "preset": "phosphor",
     "fonts": {
-      "preset": "maple-mono"
+      "preset": "hack-wenkai",
+      "stylesheets": [
+        "/fonts/hack-wenkai/regular/result.css",
+        "/fonts/hack-wenkai/bold/result.css"
+      ]
     },
     "readingWidth": "72ch"
-  },
-  "status": {
-    "reading": "《设计数据密集型应用》",
-    "playing": "Balatro / Disco Elysium",
-    "listening": "Synthwave & Lo-Fi Beats",
-    "focus": "Minimalist Software & Craft"
   },
   "contact": {
     "email": "w6406713@gmail.com",

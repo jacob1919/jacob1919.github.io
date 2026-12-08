@@ -9,6 +9,7 @@ export type ReviewCategory = string;
 export type ThemePresetId = "phosphor" | "amber" | "paper";
 
 export type FontPresetId =
+  | "hack-wenkai"
   | "maple-mono"
   | "editorial-sans"
   | "editorial-serif"
@@ -111,11 +112,65 @@ export interface ReviewItem {
   fileName: string;
 }
 
+export type StatusField = "reading" | "playing" | "listening" | "focus";
+
 export interface SiteStatus {
   reading?: string;
   playing?: string;
   listening?: string;
   focus?: string;
+}
+
+export interface StatusEventInput extends SiteStatus {
+  id?: string;
+  date: string;
+  trigger?: string;
+  note?: string;
+}
+
+export interface StatusFieldChange {
+  field: StatusField;
+  from?: string;
+  to?: string;
+}
+
+export interface StatusNode {
+  id: string;
+  index: number;
+  date: string;
+  trigger: string;
+  note?: string;
+  state: SiteStatus;
+  changes: StatusFieldChange[];
+  dwellDaysFromPrev?: number;
+  revisitedOf?: string;
+  isCurrent: boolean;
+}
+
+export interface StatusTransition {
+  id: string;
+  fromId: string;
+  toId: string;
+  date: string;
+  trigger: string;
+  note?: string;
+  dwellDays?: number;
+  changes: StatusFieldChange[];
+}
+
+export interface StatusTrackEntry {
+  stateId: string;
+  date: string;
+  value: string;
+  trigger: string;
+  note?: string;
+}
+
+export interface StatusMachine {
+  nodes: StatusNode[];
+  transitions: StatusTransition[];
+  current: StatusNode | null;
+  tracks: Record<StatusField, StatusTrackEntry[]>;
 }
 
 export interface ContactLink {

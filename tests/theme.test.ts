@@ -33,9 +33,10 @@ describe("Extensible Theme, Font & Category System", () => {
             accentPrimary: "#1d4ed8",
           },
           fonts: {
-            preset: "editorial-serif",
+            preset: "hack-wenkai",
             body: '"LXGW WenKai", serif',
             stylesheets: [
+              "/fonts/hack-wenkai/regular/result.css",
               "https://fonts.googleapis.com/css2?family=Newsreader&display=swap",
             ],
             faces: [
@@ -54,6 +55,7 @@ describe("Extensible Theme, Font & Category System", () => {
     expect(result.colorScheme).toBe("light");
     expect(result.themeColor).toBe("#f6f5f0");
     expect(result.stylesheets).toEqual([
+      "/RetroBlog/fonts/hack-wenkai/regular/result.css",
       "https://fonts.googleapis.com/css2?family=Newsreader&display=swap",
     ]);
     expect(result.css).toContain("@font-face");

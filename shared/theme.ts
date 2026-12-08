@@ -143,6 +143,12 @@ export interface FontPresetSpec {
 }
 
 export const FONT_PRESETS: Record<FontPresetId, FontPresetSpec> = {
+  "hack-wenkai": {
+    body: '"HackWenKaiMono", "Maple Mono", "PingFang SC", "Microsoft YaHei", monospace',
+    heading:
+      '"HackWenKaiMono", "Maple Mono", "PingFang SC", "Microsoft YaHei", monospace',
+    mono: '"HackWenKaiMono", "Maple Mono", "JetBrains Mono", "Consolas", monospace',
+  },
   "maple-mono": {
     body: '"Maple Mono", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "JetBrains Mono", monospace',
     heading:
@@ -241,7 +247,8 @@ export function resolveThemeArtifacts(site: SiteConfig, base = "/") {
 
   const stylesheets = (theme.fonts?.stylesheets ?? [])
     .map(u => u.trim())
-    .filter(Boolean);
+    .filter(Boolean)
+    .map(u => prefixBase(u, base));
 
   const fontFaceRules = (theme.fonts?.faces ?? [])
     .filter(f => Boolean(f.family?.trim() && f.src?.trim()))

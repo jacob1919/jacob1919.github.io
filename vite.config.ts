@@ -4,8 +4,9 @@ import fs from "node:fs";
 import path from "node:path";
 import { defineConfig, type HtmlTagDescriptor, type Plugin } from "vite";
 import { parsePostMarkdown, parseReviewMarkdown } from "./shared/markdown";
+import { buildStatusMachine } from "./shared/status-machine";
 import { resolveCategories, resolveThemeArtifacts } from "./shared/theme";
-import type { SiteConfig } from "./shared/types";
+import type { SiteConfig, StatusEventInput } from "./shared/types";
 
 const VIRTUAL_CONTENT_ID = "virtual:blog-content";
 const RESOLVED_VIRTUAL_CONTENT_ID = "\0" + VIRTUAL_CONTENT_ID;
@@ -15,6 +16,7 @@ const CONTENT_DIR = path.resolve(ROOT_DIR, "content");
 const POSTS_DIR = path.join(CONTENT_DIR, "posts");
 const REVIEWS_DIR = path.join(CONTENT_DIR, "reviews");
 const SITE_CONFIG_PATH = path.join(CONTENT_DIR, "site.json");
+const STATUS_LOG_PATH = path.join(CONTENT_DIR, "status.json");
 
 function loadSiteConfig(): SiteConfig {
   const fallbackSite: SiteConfig = {
@@ -29,9 +31,20 @@ function loadSiteConfig(): SiteConfig {
   }
 }
 
+function loadStatusEvents(): StatusEventInput[] {
+  if (!fs.existsSync(STATUS_LOG_PATH)) return [];
+  try {
+    const parsed = JSON.parse(fs.readFileSync(STATUS_LOG_PATH, "utf-8"));
+    return Array.isArray(parsed) ? (parsed as StatusEventInput[]) : [];
+  } catch {
+    return [];
+  }
+}
+
 function loadBlogContent(includeDrafts: boolean) {
   const site = loadSiteConfig();
   const categories = resolveCategories(site);
+  const statusMachine = buildStatusMachine(loadStatusEvents(), site.status);
   const validCategoryIds = new Set(categories.map(c => c.id));
   const fallbackCategoryId = categories[0]?.id ?? "books";
 
@@ -66,7 +79,7 @@ function loadBlogContent(includeDrafts: boolean) {
         .sort((a, b) => b.date.localeCompare(a.date))
     : [];
 
-  return { site, categories, posts, reviews };
+  return { site, categories, statusMachine, posts, reviews };
 }
 
 function blogContentPlugin(): Plugin {
@@ -91,6 +104,7 @@ function blogContentPlugin(): Plugin {
       return [
         `export const siteConfig = ${JSON.stringify(data.site)};`,
         `export const categories = ${JSON.stringify(data.categories)};`,
+        `export const statusMachine = ${JSON.stringify(data.statusMachine)};`,
         `export const posts = ${JSON.stringify(data.posts)};`,
         `export const reviews = ${JSON.stringify(data.reviews)};`,
       ].join("\n");

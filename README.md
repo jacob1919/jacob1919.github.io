@@ -6,12 +6,13 @@
 
 ```text
 content/
-├── site.json          # 站点标题、署名、主题配色、字体、状态、分类与联系方式
+├── site.json          # 站点标题、署名、主题配色、字体、分类与联系方式
+├── status.json        # 状态机迁移日志（追加一条对象即触发一次状态迁移）
 ├── posts/             # 博客文章 (*.md)
 └── reviews/           # 精神世界记录 (*.md)
 client/public/
 ├── favicon.svg        # 站点图标
-├── fonts/             # 可选：放入自定义本地字体 (.woff2 / .ttf / .otf)
+├── fonts/             # 本地字体分片（内置 HackWenKaiMono-v2 WOFF2 分片）
 └── media/             # 可选：文章插图，Markdown 中用 ![说明](/media/xxx.png) 引用
 ```
 
@@ -22,7 +23,8 @@ client/public/
 ### 1. 替换字体（三种方式）
 
 - **内置预设一键切换**：修改 `theme.fonts.preset`：
-  - `"maple-mono"`（默认：Maple Mono + 无衬线中文回退）
+  - `"hack-wenkai"`（当前默认：本地分片的霞鹜文楷 + Hack Nerd Font 混合字体 `HackWenKaiMono-v2`）
+  - `"maple-mono"`（内置 Maple Mono + 无衬线中文回退）
   - `"editorial-sans"`（现代无衬线正文 + Maple Mono 代码）
   - `"editorial-serif"`（书卷衬线正文 + Maple Mono 代码）
   - `"system-mono"`（纯系统等宽，零额外字体体积）
@@ -61,6 +63,21 @@ client/public/
 
 - 不配置 `categories` 时默认使用 `books / movies / music / games`；如需新增分类（如播客 `podcasts`、论文 `papers`），直接在 `site.json` 添加 `categories` 数组即可全局生效（可用图标：`book` `film` `music` `gamepad` `headphones` `code` `compass` `camera` `feather` `cpu` `globe` `coffee` `bookmark` `sparkles`）。
 - `contact` 支持 `email`、`github`、`twitter`、`website`、`note` 及自定义外链数组 `links: [{ "label": "豆瓣", "url": "https://..." }]`。
+
+### 4. 状态机迁移日志（`content/status.json`）
+
+每次更新状态，只需在 `content/status.json` 末尾追加一条增量对象（只写发生变化的字段，未写字段自动继承上一状态）：
+
+```json
+{
+  "date": "2026-12-20",
+  "trigger": "finish-book",
+  "note": "读完 DDIA，转入下一本",
+  "reading": "《SICP》"
+}
+```
+
+首页四格状态条会自动显示最新状态 `S_n`；点击任意卡片或导航栏「状态」可进入 `/status` 查看完整 SVG 状态迁移图、Diff 对比、自动回放与分维度轨迹。
 
 ---
 

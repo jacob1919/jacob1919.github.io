@@ -4,17 +4,33 @@
  * POS: 前端内容引擎核心
  */
 
-import { categories, posts, reviews, siteConfig } from "virtual:blog-content";
+import {
+  categories,
+  posts,
+  reviews,
+  siteConfig,
+  statusMachine,
+} from "virtual:blog-content";
 import type {
   CategoryConfig,
   PostItem,
   ReviewCategory,
   ReviewItem,
   SiteConfig,
+  SiteStatus,
+  StatusMachine,
 } from "@shared/types";
 
 export function getSiteConfig(): SiteConfig {
   return siteConfig;
+}
+
+export function getStatusMachine(): StatusMachine {
+  return statusMachine;
+}
+
+export function getCurrentStatus(): SiteStatus | undefined {
+  return statusMachine.current?.state ?? siteConfig.status;
 }
 
 export function getCategories(): CategoryConfig[] {

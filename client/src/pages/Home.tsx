@@ -1,6 +1,11 @@
 import BlogCard from "@/components/BlogCard";
 import { getCategoryUI } from "@/lib/categories";
-import { getAllPosts, getAllReviews, getSiteConfig } from "@/lib/content";
+import {
+  getAllPosts,
+  getAllReviews,
+  getCurrentStatus,
+  getSiteConfig,
+} from "@/lib/content";
 import { usePageTitle } from "@/lib/usePageTitle";
 import {
   ArrowRight,
@@ -16,6 +21,7 @@ export default function Home() {
   usePageTitle();
 
   const site = getSiteConfig();
+  const currentStatus = getCurrentStatus();
   const posts = getAllPosts();
   const reviews = getAllReviews();
 
@@ -27,26 +33,30 @@ export default function Home() {
 
   const statusItems = [
     {
+      key: "reading" as const,
       label: "在读",
-      value: site.status?.reading,
+      value: currentStatus?.reading,
       icon: BookOpen,
       color: "text-retro-green",
     },
     {
+      key: "playing" as const,
       label: "在玩",
-      value: site.status?.playing,
+      value: currentStatus?.playing,
       icon: Gamepad2,
       color: "text-retro-amber",
     },
     {
+      key: "listening" as const,
       label: "在听",
-      value: site.status?.listening,
+      value: currentStatus?.listening,
       icon: Disc3,
       color: "text-retro-cyan",
     },
     {
+      key: "focus" as const,
       label: "关注",
-      value: site.status?.focus,
+      value: currentStatus?.focus,
       icon: Compass,
       color: "text-retro-green",
     },
@@ -61,9 +71,11 @@ export default function Home() {
               {statusItems.map(item => {
                 const Icon = item.icon;
                 return (
-                  <div
-                    key={item.label}
-                    className="flex items-start gap-2.5 px-3.5 py-2.5 bg-retro-surface border border-retro-border"
+                  <Link
+                    key={item.key}
+                    href={`/status?track=${item.key}`}
+                    title="查看状态迁移图"
+                    className="flex items-start gap-2.5 px-3.5 py-2.5 bg-retro-surface border border-retro-border hover:border-retro-green/50 transition-colors"
                   >
                     <Icon size={15} className={`${item.color} mt-0.5 shrink-0`} />
                     <div className="min-w-0">
@@ -74,7 +86,7 @@ export default function Home() {
                         {item.value}
                       </div>
                     </div>
-                  </div>
+                  </Link>
                 );
               })}
             </div>
