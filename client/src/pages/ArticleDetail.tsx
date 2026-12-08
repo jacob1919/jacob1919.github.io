@@ -53,7 +53,7 @@ export default function ArticleDetail() {
 
   return (
     <main className="py-10 md:py-14">
-      <div className={`container ${hasToc ? "" : "max-w-4xl"}`}>
+      <div className={`container ${hasToc ? "" : "max-w-3xl"}`}>
         <div className="mb-6">
           <Link
             href="/blog"
@@ -104,10 +104,10 @@ export default function ArticleDetail() {
 
         {hasToc ? (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-            <article className="lg:col-span-9 terminal-panel p-6 md:p-10">
+            <article className="lg:col-span-9 min-w-0 terminal-panel p-6 md:p-10">
               <MarkdownRenderer content={post.content} />
             </article>
-            <aside className="hidden lg:block lg:col-span-3">
+            <aside className="hidden lg:block lg:col-span-3 min-w-0">
               <TableOfContents content={post.content} />
             </aside>
           </div>

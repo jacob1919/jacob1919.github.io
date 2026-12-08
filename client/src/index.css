@@ -307,7 +307,7 @@
   font-size: var(--reading-font-size);
   line-height: 1.85;
   word-break: break-word;
-  max-width: var(--reading-width);
+  width: 100%;
 }
 
 .retro-markdown h1,
