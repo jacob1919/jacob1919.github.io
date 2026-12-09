@@ -2,16 +2,17 @@
   {
     "date": "2026-10-21",
     "trigger": "reboot",
-    "note": "回归纯本地 Markdown，整理阅读与游戏清单",
-    "reading": "《设计数据密集型应用》",
-    "playing": "Disco Elysium",
-    "listening": "Synthwave & Lo-Fi Beats",
-    "focus": "Minimalist Software & Craft"
+    "note": "argon重构 blog 系统",
+    "reading": "My Thoughts on the Bun Rust Rewrite",
+    "playing": "守望先锋",
+    "listening": "青春舞曲2000",
+    "focus": "TSFM"
   },
   {
     "date": "2026-12-08",
     "trigger": "deploy",
-    "note": "纯静态博客上线 GitHub Pages，引入混合字体与状态机",
-    "playing": "Balatro / Disco Elysium"
+    "note": "neon 建议纯静态博客上线 GitHub Page",
+    "listening": "AI实话实说",
+    "focus": "pi harness"
   }
 ]
